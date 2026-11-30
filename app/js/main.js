@@ -124,9 +124,6 @@ const state = {
   startedAt: 0,
   lastPos: null,
   filteredPos: null,
-  fixes: [],
-  walked: 0,
-  smoothDist: null,
   dist: null,
   brg: null,
   accuracy: null,
@@ -554,15 +551,9 @@ function startJourney() {
   state.act = "nav";
   el.body.dataset.act = "nav";
   state.startedAt = Date.now();
-  state.walked = 0;
   state.lastPos = null;
-  state.walkAnchor = state.origin
-    ? { lat: state.origin.lat, lng: state.origin.lng, ts: Date.now() }
-    : null;
   state.filteredPos = null;
-  state.fixes = [];
   state.track = state.origin ? [[state.origin.lat, state.origin.lng]] : [];
-  state.smoothDist = dest.distance;
   state.dist = dest.distance;
   state.brg = dest.bearing;
   state.accuracy = null;
@@ -576,7 +567,6 @@ function startJourney() {
   dial.reset();
   dial.setBearing(dest.bearing, { kick: true });
   dial.setHeading(compass.effectiveHeading);
-  dial.setProgress(0);
 
   renderDistance(dest.distance, { force: true });
   setNavDistance(dest.distance);
@@ -610,121 +600,53 @@ function startJourney() {
   sound.start();
 }
 
-function filteredFix(pos) {
-  if (state.mode === "demo") return pos;
-  const now = pos.ts || Date.now();
-  const acc = pos.accuracy || 0;
-
-  if (acc > 0 && acc <= 180) {
-    state.fixes.push({ lat: pos.lat, lng: pos.lng, accuracy: acc, ts: now });
-    state.fixes = state.fixes.filter((f) => now - f.ts < 3500).slice(-4);
-  }
-  if (!state.fixes.length) return pos;
-
-  let sw = 0;
-  let lat = 0;
-  let lng = 0;
-  for (const f of state.fixes) {
-    const a = Math.max(8, f.accuracy || 30);
-    const w = 1 / (a * a);
-    sw += w;
-    lat += f.lat * w;
-    lng += f.lng * w;
-  }
-  return { lat: lat / sw, lng: lng / sw, accuracy: acc || pos.accuracy, ts: now, source: pos.source };
-}
-
-function updateWalk(fix, rawPos, now) {
-  const demo = state.mode === "demo";
-  const acc = demo ? 6 : (rawPos.accuracy || 0);
-
-  // 精度太差时不累计；把锚点挪到当前点，等信号好了重新开始
-  if (!demo && (!acc || acc > 45)) {
-    state.walkAnchor = { lat: fix.lat, lng: fix.lng, ts: now };
-    return;
-  }
-  if (!state.walkAnchor) {
-    state.walkAnchor = { lat: fix.lat, lng: fix.lng, ts: now };
-    return;
-  }
-
-  const d = U.haversine(state.walkAnchor.lat, state.walkAnchor.lng, fix.lat, fix.lng);
-  const dt = Math.max(0, (now - state.walkAnchor.ts) / 1000);
-  const speed = dt > 0 ? d / dt : Infinity;
-  const reported = demo ? null : rawPos.speed;
-  const moving = reported != null && Number.isFinite(reported) && reported >= 0.8;
-  // 设备说“在走”时放低门槛；没有速度时保守，至少走出一整个精度圈才算
-  const threshold = demo
-    ? 6
-    : moving
-      ? Math.max(6, Math.min(12, acc * 0.4))
-      : Math.max(10, Math.min(34, acc));
-
-  // 站太久没有有效位移：把锚点放回当前点，避免把长时间漂移攒成一大步
-  if (dt > 90 && d < 80) {
-    state.walkAnchor = { lat: fix.lat, lng: fix.lng, ts: now };
-    return;
-  }
-
-  // 在精度圈里的小抖动，不算
-  if (d < threshold) return;
-
-  // 明显跳点（精度差或速度不合理）：不记路程，只重置锚点
-  if (!demo && (d > 180 || (dt > 0.8 && speed > 4.6 && d > 20))) {
-    state.walkAnchor = { lat: fix.lat, lng: fix.lng, ts: now };
-    return;
-  }
-
-  state.walked += d;
-  state.walkAnchor = { lat: fix.lat, lng: fix.lng, ts: now };
-
-  const last = state.track[state.track.length - 1];
-  if (!last || U.haversine(last[0], last[1], fix.lat, fix.lng) >= 6) {
-    state.track.push([fix.lat, fix.lng]);
-    if (state.track.length > 600) {
-      state.track = state.track.filter((_, i) => i % 2 === 0 || i === state.track.length - 1);
-    }
-  }
-}
-
 function onPosition(pos) {
   if (state.act !== "nav" || state.arrived || !state.destination) return;
 
   const dest = state.destination;
-  const fix = filteredFix(pos);
-  const rawDist = U.haversine(fix.lat, fix.lng, dest.lat, dest.lng);
-  const brg = U.bearingBetween(fix.lat, fix.lng, dest.lat, dest.lng);
-  const now = pos.ts || Date.now();
+  const lat = Number(pos.lat);
+  const lng = Number(pos.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
 
-  updateWalk(fix, pos, now);
+  // 唯一的一条：当前位置 -> 目标位置，直线距离
+  const dist = U.haversine(lat, lng, dest.lat, dest.lng);
+  const brg = U.bearingBetween(lat, lng, dest.lat, dest.lng);
+  const fix = {
+    lat,
+    lng,
+    accuracy: pos.accuracy || 0,
+    ts: pos.ts || Date.now(),
+    source: pos.source,
+  };
 
   state.lastPos = fix;
   state.filteredPos = fix;
-  state.dist = rawDist;
+  state.dist = dist;
   state.brg = brg;
-  state.accuracy = pos.accuracy;
-
-  const smooth = state.smoothDist == null
-    ? rawDist
-    : state.smoothDist + (rawDist - state.smoothDist) * 0.4;
-  state.smoothDist = smooth;
+  state.accuracy = fix.accuracy;
 
   dial.setBearing(brg);
   dial.setHeading(compass.effectiveHeading);
-  dial.setProgress(progressFor(smooth, dest.distance));
 
-  renderDistance(smooth);
-  setNavDistance(smooth);
+  renderDistance(dist);
+  setNavDistance(dist);
   el.bearingOut.textContent = U.degLabel(brg);
   el.dirText.textContent = `${U.bearingLabel(brg)} · ${U.degLabel(brg)}`;
   el.instBearing.textContent = U.degLabel(brg);
-  el.readout.classList.toggle("is-alert", smooth < CONFIG.nearRadius);
+  el.readout.classList.toggle("is-alert", dist < CONFIG.nearRadius);
 
+  const last = state.track[state.track.length - 1];
+  if (!last || U.haversine(last[0], last[1], lat, lng) >= 6) {
+    state.track.push([lat, lng]);
+    if (state.track.length > 600) {
+      state.track = state.track.filter((_, i) => i % 2 === 0 || i === state.track.length - 1);
+    }
+  }
 
-  const radius = Math.max(18, Math.min(60, (pos.accuracy || 10) * 1.2 + 10));
-  if (rawDist <= radius) {
+  const radius = Math.max(18, Math.min(60, (fix.accuracy || 10) * 1.2 + 10));
+  if (dist <= radius) {
     arrivalHits += 1;
-    const decisive = rawDist <= 16 && (pos.accuracy || 10) <= 40;
+    const decisive = dist <= 16 && (fix.accuracy || 10) <= 40;
     if ((arrivalHits >= 2 || decisive) && !state.arriving) {
       state.arriving = true;
       arrivalTimer = setTimeout(arrive, 520);
@@ -732,12 +654,6 @@ function onPosition(pos) {
   } else {
     arrivalHits = 0;
   }
-}
-
-function progressFor(dist, startDist) {
-  if (!startDist || startDist <= 0) return 0;
-  const ratio = U.clamp(dist / startDist, 0, 1);
-  return 1 - Math.pow(ratio, 0.7);
 }
 
 function arrive() {
@@ -764,10 +680,7 @@ function arrive() {
     destLng: dest.lng,
     at: new Date().toISOString(),
     distance: Math.round(dest.distance),
-    walked: Math.round(state.walked),
     duration: Math.round(journeyDurationMs() / 1000),
-    steps: Math.max(0, Math.round(state.walked / 0.72)),
-    bearing: Math.round(dest.bearing),
     source: state.mode,
     debug: !!state.debugJump,
     track: state.track.slice(-400),
@@ -883,14 +796,12 @@ function goHome() {
   state.origin = null;
   state.destination = null;
   state.lastPos = null;
-  state.walkAnchor = null;
-  state.walked = 0;
+  state.filteredPos = null;
   state.dist = null;
   state.brg = null;
   state.arrived = false;
   state.arriving = false;
   state.note = null;
-  state.smoothDist = null;
   state.track = [];
   arrivalHits = 0;
   clearTimeout(arrivalTimer);
@@ -901,7 +812,6 @@ function goHome() {
 
   dial.disarm();
   dial.reset();
-  dial.setProgress(0);
 
   el.instLabel.textContent = "SEALED / 未启封";
   el.instBearing.textContent = "—";
@@ -946,7 +856,6 @@ function startElapsed() {
 }
 
 function journeyDurationMs() {
-  if (state.mode === "demo") return (state.walked / 1.25) * 1000;
   return Date.now() - state.startedAt;
 }
 
@@ -1360,8 +1269,7 @@ function debugArrive() {
   if (state.act !== "nav" || !state.destination || state.arrived) return;
   const dest = state.destination;
 
-  state.walked = Math.max(state.walked, dest.distance * 1.02);
-  state.startedAt = Date.now() - Math.round((state.walked / 1.25) * 1000);
+  state.startedAt = Date.now() - 6 * 60 * 1000;
   state.filteredPos = {
     lat: dest.lat, lng: dest.lng, accuracy: 6, ts: Date.now(), source: state.mode,
   };
@@ -1608,7 +1516,6 @@ function handleParams() {
         setTimeout(() => {
           if (state.act === "nav") {
             state.startedAt = Date.now() - 372000;
-            state.walked = state.destination.distance * 1.04;
             state.dist = 0;
             state.arrived = false;
             // 调试用：伪造一条带弯的轨迹，方便看 WALK TRACE 与分享卡
