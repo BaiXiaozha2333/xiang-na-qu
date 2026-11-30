@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>向哪去 · 只给方向与距离</title>
 <meta name="description" content="随机抽一个地方，把它藏起来。只告诉你方向和距离，走到那里，它才说出自己的名字。">
-<meta name="theme-color" content="#f7f7f3">
+<meta name="theme-color" content="#f5f7ff">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 <link rel="icon" href="./assets/img/mark.svg" type="image/svg+xml">
@@ -18,7 +18,8 @@
 <script>
 (function () {
   try {
-    var t = new URLSearchParams(location.search).get("theme") || localStorage.getItem("xnq.theme.v1");
+    var q = new URLSearchParams(location.search).get("theme");
+    var t = q || localStorage.getItem("xnq.theme.v1");
     if (t !== "light" && t !== "dark" && t !== "auto") t = "auto";
     document.documentElement.setAttribute("data-theme", t);
   } catch (e) {
@@ -26,31 +27,36 @@
   }
 })();
 </script>
-<link rel="preload" href="./assets/fonts/inter-vf.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/fonts/outfit-vf.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./assets/fonts/noto-sc-sub.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./css/style.css">
 </head>
 <body data-act="home">
 
-<div class="paper" aria-hidden="true">
-  <span class="paper__disc"></span>
+<div class="bg" aria-hidden="true">
+  <i class="blob blob--1"></i>
+  <i class="blob blob--2"></i>
+  <i class="blob blob--3"></i>
 </div>
 
 <div class="app">
 
   <header class="topbar">
     <div class="topbar__left">
-      <span class="micro micro--strong" data-show="home">XIANG&nbsp;NA&nbsp;QU</span>
-      <span class="micro micro--dim" data-show="home">NO.&nbsp;001</span>
-      <button class="micro micro--strong endbtn" id="btnQuit" data-show="nav" type="button">结束</button>
+      <div class="brand" data-show="home">
+        <span class="brand__logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 19V6M6.6 11.4 12 5.8l5.4 5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="brand__name">向哪去</span>
+      </div>
+      <button class="pillbtn" id="btnQuit" data-show="nav" type="button">结束</button>
     </div>
     <div class="topbar__right">
-      <button class="micro micro--dim linkbtn" id="btnArchive" type="button">档案</button>
+      <button class="iconbtn" id="btnArchive" type="button" aria-label="档案">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10a1 1 0 0 1 1 1v14l-6-3.2-6 3.2v-14a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      </button>
       <button class="iconbtn" id="btnMenu" type="button" aria-label="设置" aria-expanded="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 3.4 19 7.5v9L12 20.6 5 16.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-          <circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
-        </svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19 13.4a7 7 0 0 0 0-2.8l1.6-1.2-1.8-3.1-1.9.8a7 7 0 0 0-2.4-1.4L14.2 3h-3.6l-.3 2.7a7 7 0 0 0-2.4 1.4l-1.9-.8-1.8 3.1 1.6 1.2a7 7 0 0 0 0 2.8l-1.6 1.2 1.8 3.1 1.9-.8a7 7 0 0 0 2.4 1.4l.3 2.7h3.6l.3-2.7a7 7 0 0 0 2.4-1.4l1.9.8 1.8-3.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
       </button>
     </div>
   </header>
@@ -59,133 +65,101 @@
 
     <!-- ================= HOME ================= -->
     <section class="home" data-show="home">
-      <div class="home__head">
-        <h1 class="wordmark">向哪<span class="wordmark__block">去</span></h1>
-        <div class="home__meta">
-          <span class="micro">WHERE&nbsp;TO?</span>
-          <span class="micro micro--dim">随机藏一个地方</span>
-        </div>
+      <div class="home__intro">
+        <p class="home__eyebrow"><i></i>随机藏一个地方</p>
+        <h1 class="home__title">今天，<br>往哪儿走？</h1>
+        <p class="home__sub">不知道要去哪，才叫出发。</p>
       </div>
 
-      <div class="home__readout">
-        <div class="micro-row">
-          <span class="micro micro--strong">01 / RANGE</span>
-          <span class="micro micro--dim">GPS&nbsp;+&nbsp;COMPASS</span>
-        </div>
+      <div class="distance-card">
+        <p class="card__label" id="readoutLabel">所选路程</p>
         <div class="readout">
           <div class="readout__num" id="readoutNum"><span class="readout__ghost">—</span></div>
-          <div class="readout__label" id="readoutLabel">所选路程</div>
         </div>
-        <div class="rule rule--strong"></div>
+        <p class="distance__note" id="dirText">一个街区之外</p>
+
+        <div class="segmented" id="rangeTable" role="radiogroup" aria-label="选择路程">
+          <span class="segmented__thumb" aria-hidden="true"></span>
+          <button class="range" type="button" role="radio" aria-checked="true" data-range="500">散步</button>
+          <button class="range" type="button" role="radio" aria-checked="false" data-range="1500">漫游</button>
+          <button class="range" type="button" role="radio" aria-checked="false" data-range="5000">远行</button>
+        </div>
       </div>
 
-      <div class="home__bottom">
-        <div class="range-table" id="rangeTable" role="radiogroup" aria-label="选择路程">
-          <span class="range-table__ind" aria-hidden="true"></span>
-          <button class="range" type="button" role="radio" aria-checked="true" data-range="500">
-            <i>01</i><span>散步</span>
-          </button>
-          <button class="range" type="button" role="radio" aria-checked="false" data-range="1500">
-            <i>02</i><span>漫游</span>
-          </button>
-          <button class="range" type="button" role="radio" aria-checked="false" data-range="5000">
-            <i>03</i><span>远行</span>
-          </button>
-        </div>
-
+      <div class="home__actions">
         <button class="cta" id="btnStart" type="button">
           <span class="btn__label">抽一个地方</span>
           <span class="cta__arrow" aria-hidden="true">→</span>
         </button>
-
-        <div class="home__foot">
-          <span class="micro micro--dim">RANDOM&nbsp;DESTINATION</span>
-          <span class="micro micro--dim">500&nbsp;—&nbsp;5,000&nbsp;M</span>
-        </div>
+        <p class="home__hint">随机 · 不显示地图 · 抵达才揭晓</p>
       </div>
     </section>
 
     <!-- ================= NAV ================= -->
     <section class="nav" data-show="nav">
-      <div class="nav__meta">
-        <span class="micro micro--strong">02 / WALKING</span>
-        <span class="micro"><i class="live-dot"></i>LIVE</span>
-      </div>
-
-      <div class="arrowwrap arrow-square" id="arrowwrap">
-        <span class="arrow-square__grid" aria-hidden="true"></span>
-        <span class="arrow-square__corner arrow-square__corner--tl" aria-hidden="true"></span>
-        <span class="arrow-square__corner arrow-square__corner--tr" aria-hidden="true"></span>
-        <span class="arrow-square__corner arrow-square__corner--bl" aria-hidden="true"></span>
-        <span class="arrow-square__corner arrow-square__corner--br" aria-hidden="true"></span>
-        <svg class="arrowsvg" id="arrowSvg" viewBox="0 0 240 240" aria-hidden="true">
-          <g id="arrowRotor">
-            <g id="arrowHead">
-              <path class="arrow-shape" d="M120 34 198 174 120 138 42 174Z"/>
+      <div class="nav__hero">
+        <div class="arrow-card arrowwrap" id="arrowwrap">
+          <svg class="arrowsvg" id="arrowSvg" viewBox="0 0 240 240" aria-hidden="true">
+            <circle class="arrow-track" cx="120" cy="120" r="108"/>
+            <circle class="arrow-progress" id="arrowRing" cx="120" cy="120" r="108" pathLength="1000" transform="rotate(-90 120 120)"/>
+            <g id="arrowRotor">
+              <g id="arrowHead">
+                <path class="arrow-shape" d="M120 38 197 172 120 139 43 172Z"/>
+              </g>
             </g>
-          </g>
-        </svg>
-        <span class="arrow-square__bearing" id="bearingOut">000°</span>
-        <div class="arrow-progress"><i id="arrowProgress"></i></div>
-      </div>
-
-      <div class="nav__distance">
-        <div class="micro-row">
-          <span class="micro micro--strong">DISTANCE / 剩余</span>
-          <span class="micro micro--dim" id="navModeLabel">WALK</span>
+          </svg>
         </div>
+
+        <p class="nav__label">距离目的地还有</p>
         <div class="nav__num" id="navDistance">—</div>
-        <div class="readout__label readout__label--nav">距离目的地还有</div>
+        <p class="nav__sub">跟着箭头走，数字会一点一点变小</p>
       </div>
 
-      <dl class="stats">
-        <div><dt>已走</dt><dd id="tWalked">0m</dd></div>
-        <div><dt>用时</dt><dd id="tElapsed">00:00</dd></div>
-        <div><dt>精度</dt><dd id="tAccuracy">—</dd></div>
-      </dl>
+      <div class="stats-card">
+        <div><span>已走</span><b id="tWalked">0m</b></div>
+        <div><span>用时</span><b id="tElapsed">00:00</b></div>
+        <div><span>精度</span><b id="tAccuracy">—</b></div>
+      </div>
 
-      <div class="nav__micro">
+      <div class="nav__foot">
         <p class="hint" id="compassHint"></p>
         <div class="nav-links">
           <button class="navmode" id="navMode" type="button" hidden>
-            <i></i><span id="navModeText">演示 · 自动前进</span><b id="navModeToggle">暂停</b>
+            <i></i><span id="navModeText">演示中</span><b id="navModeToggle">暂停</b>
           </button>
-          <button class="debug-skip" id="btnDebugSkip" type="button" hidden>
-            DEBUG / 跳到终点
-          </button>
+          <button class="debug-skip" id="btnDebugSkip" type="button" hidden>跳到终点</button>
         </div>
       </div>
 
-      <div class="watermark" aria-hidden="true">向哪去</div>
+      <span id="bearingOut" hidden></span>
     </section>
 
     <div hidden aria-hidden="true">
       <span id="chipGeo" data-state="idle"><span id="chipGeoText"></span></span>
       <span id="instLabel"></span><span id="instBearing"></span>
       <p id="statusHome"></p>
-      <span id="dirText"></span>
     </div>
 
   </main>
 </div>
 
 <!-- ================= LOCATING ================= -->
-<div class="layer layer--locating" id="locating" hidden>
-  <div class="locating">
-    <p class="micro" id="locTitle">LOCATING / 正在定位</p>
-    <div class="locating__progress" aria-hidden="true"><i></i></div>
-    <h2 class="locating__big" id="locBig">先确定你在哪。</h2>
-    <p class="locating__text" id="locText">请允许浏览器获取位置。整个过程只在本机进行。</p>
-    <p class="locating__perm" id="permLine">定位权限：正在检查…</p>
+<div class="layer layer--modal" id="locating" hidden>
+  <div class="modal locating">
+    <div class="loader" aria-hidden="true"><i></i></div>
+    <p class="modal__eyebrow" id="locTitle">正在定位</p>
+    <h2 class="modal__title" id="locBig">先确定你在哪。</h2>
+    <p class="modal__text" id="locText">请允许浏览器获取位置。整个过程只在本机进行。</p>
+    <p class="modal__perm" id="permLine">定位权限：正在检查…</p>
 
-    <div class="locating__actions" id="locActions" hidden>
-      <button class="btn btn--solid" id="btnRetry" type="button">
-        <span class="btn__label">重新定位</span><span class="btn__arrow">→</span>
+    <div class="modal__actions" id="locActions" hidden>
+      <button class="btn btn--primary" id="btnRetry" type="button">
+        <span class="btn__label">重新定位</span>
       </button>
       <button class="btn btn--ghost" id="btnDemo" type="button">先试走一段演示</button>
     </div>
 
-    <button class="txtbtn" id="btnCancelLocate" type="button">取消</button>
+    <button class="linkbtn locating__cancel" id="btnCancelLocate" type="button">取消</button>
   </div>
 </div>
 
@@ -193,91 +167,101 @@
 <div class="layer layer--reveal" id="reveal" hidden>
   <div class="confetti" id="confetti" aria-hidden="true"></div>
 
-  <article class="arrival">
-    <header class="arrival__top">
-      <span class="stamp">ARRIVED / 抵达</span>
-      <span class="arrival__tag" id="revealKicker" hidden></span>
+  <article class="reveal-card">
+    <header class="reveal-card__hero">
+      <span class="reveal-card__badge">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.1 6-10a6 6 0 1 0-12 0c0 4.9 6 10 6 10Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="11" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        抵达
+      </span>
+      <span class="reveal-card__tag" id="revealKicker" hidden></span>
+      <button class="reveal-card__close" id="btnCloseReveal" type="button" aria-label="关闭">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
     </header>
 
-    <div class="arrival__title">
-      <h2 class="arrival__name" id="revealName">
-        <span class="arrival__loading">正在确认地名<em>···</em></span>
-      </h2>
-      <p class="arrival__addr" id="revealAddr"></p>
-      <p class="arrival__meta-row" id="revealMeta" hidden></p>
-    </div>
-
-    <dl class="arrival__stats">
-      <div><dt>直线距离</dt><dd id="sDist">—</dd></div>
-      <div><dt>用时</dt><dd id="sTime">—</dd></div>
-      <div><dt>方位</dt><dd id="sBearing">—</dd></div>
-      <div><dt>步数约</dt><dd id="sSteps">—</dd></div>
-    </dl>
-
-    <div class="arrival__trace" id="revealTrace" hidden>
-      <div class="arrival__trace-head"><span>轨迹 / TRACE</span><span>N ↑</span></div>
-      <svg id="traceSvg" aria-hidden="true"></svg>
-    </div>
-
-    <figure class="arrival__map" id="revealMapBox" hidden>
-      <img id="revealMapImg" alt="抵达位置的静态地图" loading="lazy" referrerpolicy="no-referrer">
-      <figcaption>抵达位置 / LOCATION</figcaption>
-    </figure>
-
-    <div class="arrival__actions">
-      <button class="btn btn--solid" id="btnAgain" type="button">
-        <span class="btn__label">再走一程</span><span class="btn__arrow">→</span>
-      </button>
-    </div>
-
-    <footer class="arrival__foot">
-      <p class="arrival__fine" id="revealFine"></p>
-      <div class="arrival__links">
-        <button class="linkbtn" id="btnRevealArchive" type="button">档案</button>
-        <a class="linkbtn" id="revealMap" href="#" target="_blank" rel="noopener" hidden>地图 ↗</a>
-        <button class="linkbtn" id="btnShare" type="button">分享 ↗</button>
+    <div class="reveal-card__body">
+      <div class="reveal-card__title">
+        <h2 class="reveal-card__name" id="revealName">
+          <span class="reveal-card__loading">正在确认地名<em>···</em></span>
+        </h2>
+        <p class="reveal-card__addr" id="revealAddr"></p>
+        <p class="reveal-card__meta" id="revealMeta" hidden></p>
       </div>
-    </footer>
+
+      <dl class="stat-tiles">
+        <div><dt>直线距离</dt><dd id="sDist">—</dd></div>
+        <div><dt>用时</dt><dd id="sTime">—</dd></div>
+        <div><dt>方位</dt><dd id="sBearing">—</dd></div>
+        <div><dt>步数约</dt><dd id="sSteps">—</dd></div>
+      </dl>
+
+      <div class="reveal-block" id="revealTrace" hidden>
+        <div class="reveal-block__head"><span>轨迹</span><span>N ↑</span></div>
+        <svg id="traceSvg" aria-hidden="true"></svg>
+      </div>
+
+      <figure class="reveal-block reveal-block--map" id="revealMapBox" hidden>
+        <img id="revealMapImg" alt="抵达位置的静态地图" loading="lazy" referrerpolicy="no-referrer">
+        <figcaption>抵达位置</figcaption>
+      </figure>
+
+      <div class="reveal-card__actions">
+        <button class="btn btn--primary" id="btnAgain" type="button">
+          <span class="btn__label">再走一程</span>
+        </button>
+      </div>
+
+      <footer class="reveal-card__foot">
+        <p class="reveal-card__fine" id="revealFine"></p>
+        <div class="reveal-card__links">
+          <button class="linkbtn" id="btnRevealArchive" type="button">档案</button>
+          <a class="linkbtn" id="revealMap" href="#" target="_blank" rel="noopener" hidden>地图 ↗</a>
+          <button class="linkbtn" id="btnShare" type="button">分享 ↗</button>
+        </div>
+      </footer>
+    </div>
   </article>
 </div>
 
 <!-- ================= ARCHIVE ================= -->
-<div class="layer layer--page" id="archive" hidden>
-  <div class="page">
-    <header class="page__head">
+<div class="layer layer--sheet" id="archive" hidden>
+  <div class="sheet">
+    <div class="sheet__grip" aria-hidden="true"></div>
+    <header class="sheet__head">
       <div>
-        <p class="micro">ARCHIVE / 档案</p>
-        <h2 class="page__title">去过的地方</h2>
+        <p class="sheet__eyebrow">你去过的地方</p>
+        <h2 class="sheet__title">档案</h2>
       </div>
       <button class="iconbtn" id="btnCloseArchive" type="button" aria-label="关闭档案">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
     </header>
-    <div class="page__body">
+    <div class="sheet__body">
       <ol class="notes" id="notesList"></ol>
       <p class="empty" id="notesEmpty">档案还是空的。<br>第一次出发，会写在这里。</p>
     </div>
-    <footer class="page__foot">
-      <span class="micro micro--dim" id="archiveCount">0 处</span>
-      <button class="micro linkbtn" id="btnClearArchive" type="button">清空</button>
+    <footer class="sheet__foot">
+      <span class="sheet__count" id="archiveCount">0 处</span>
+      <button class="linkbtn" id="btnClearArchive" type="button">清空</button>
     </footer>
   </div>
 </div>
 
 <!-- ================= SETTINGS ================= -->
-<div class="layer layer--page" id="settings" hidden>
-  <div class="page page--settings">
-    <header class="page__head">
+<div class="layer layer--sheet" id="settings" hidden>
+  <div class="sheet">
+    <div class="sheet__grip" aria-hidden="true"></div>
+    <header class="sheet__head">
       <div>
-        <p class="micro">SETTINGS</p>
-        <h2 class="page__title">设置</h2>
+        <p class="sheet__eyebrow">按你的习惯来</p>
+        <h2 class="sheet__title">设置</h2>
       </div>
       <button class="iconbtn" id="btnCloseSettings" type="button" aria-label="关闭设置">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
     </header>
 
-    <div class="page__body">
+    <div class="sheet__body">
       <div class="rows">
         <div class="row">
           <div class="row__main"><b>音效</b><span>出发与抵达时的提示音</span></div>
@@ -289,11 +273,11 @@
         </div>
         <div class="row">
           <div class="row__main"><b>罗盘</b><span id="rowCompass">检测中</span></div>
-          <button class="micro linkbtn" id="btnCompass" type="button">校准</button>
+          <button class="linkbtn" id="btnCompass" type="button">校准</button>
         </div>
         <div class="row">
           <div class="row__main"><b>玩法</b><span>三步：抽签、出发、抵达</span></div>
-          <button class="micro linkbtn" id="btnHowto" type="button">重看</button>
+          <button class="linkbtn" id="btnHowto" type="button">重看</button>
         </div>
         <div class="row">
           <div class="row__main"><b>调试模式</b><span>导航页出现「跳到终点」</span></div>
@@ -315,60 +299,60 @@
           </div>
           <div class="keyform">
             <input id="amapKeyInput" type="text" autocomplete="off" spellcheck="false" placeholder="粘贴高德 Web 服务 Key">
-            <button class="micro linkbtn" id="btnSaveAmap" type="button">保存</button>
+            <button class="linkbtn" id="btnSaveAmap" type="button">保存</button>
           </div>
         </div>
         <div class="row" id="rowInstall" hidden>
           <div class="row__main"><b>安装到桌面</b><span>像 App 一样打开</span></div>
-          <button class="micro linkbtn" id="btnInstall" type="button">安装</button>
+          <button class="linkbtn" id="btnInstall" type="button">安装</button>
         </div>
         <div class="row row--stack">
           <div class="row__main"><b>关于</b>
-            <span>向哪去 V0.5。一个只给方向与距离的散步工具。位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务，用于确认这是哪里。</span>
+            <span>向哪去 V0.6。一个只给方向与距离的散步工具。位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务，用于确认这是哪里。</span>
           </div>
         </div>
         <div class="row">
           <div class="row__main"><b>当前环境</b><span id="rowEnv">检测中</span></div>
         </div>
       </div>
-      <p class="page__fine">向哪去 · XIANG NA QU · 2026</p>
+      <p class="sheet__fine">向哪去 · 慢慢走，别急着到。</p>
     </div>
   </div>
 </div>
 
 <!-- ================= HOW TO ================= -->
-<div class="layer layer--page" id="howto" hidden>
-  <div class="page page--howto">
-    <header class="page__head">
+<div class="layer layer--sheet" id="howto" hidden>
+  <div class="sheet sheet--howto">
+    <div class="sheet__grip" aria-hidden="true"></div>
+    <header class="sheet__head">
       <div>
-        <p class="micro">HOW&nbsp;TO&nbsp;/&nbsp;玩法</p>
-        <h2 class="page__title">三步，走一段没想好的路。</h2>
+        <p class="sheet__eyebrow">只要三步</p>
+        <h2 class="sheet__title">怎么玩</h2>
       </div>
       <button class="iconbtn" id="btnCloseHowto" type="button" aria-label="关闭说明">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
     </header>
-
-    <div class="page__body">
+    <div class="sheet__body">
       <ol class="howto">
         <li class="step">
-          <i>01</i>
-          <div><b>抽签</b><span>随机藏起一个地方。你只会拿到一个箭头，和一段距离。</span></div>
+          <i>1</i>
+          <div><b>抽个地方</b><span>随机藏起一个目的地。你只会拿到一个箭头，和一段距离。</span></div>
         </li>
         <li class="step">
-          <i>02</i>
-          <div><b>出发</b><span>跟着箭头走，数字会一点一点变小。没有地图，也没有回头路。</span></div>
+          <i>2</i>
+          <div><b>跟着走</b><span>箭头指方向，数字一点点变小。不用地图，也不用想太多。</span></div>
         </li>
         <li class="step">
-          <i>03</i>
-          <div><b>抵达</b><span>数字归零时，它说出自己的名字。把这一程收进档案，或做成一张卡片。</span></div>
+          <i>3</i>
+          <div><b>到了就知道</b><span>数字归零，它说出自己的名字。收进档案，或者做成一张卡片。</span></div>
         </li>
       </ol>
-      <p class="howto__perm">需要定位权限；罗盘权限让箭头指向真实方位。没有罗盘时，左右拖动箭头区域校准「北」。</p>
-      <button class="btn btn--solid" id="btnHowtoStart" type="button">
-        <span class="btn__label">开始第一程</span><span class="btn__arrow">→</span>
+      <p class="howto__perm">需要定位权限；罗盘权限让箭头指向真实方位。没有罗盘时，左右拖动箭头校准「北」。</p>
+      <button class="btn btn--primary" id="btnHowtoStart" type="button">
+        <span class="btn__label">开始第一程</span>
       </button>
-      <p class="page__fine">位置只在本机参与计算 · 抵达时才向地名服务查询一次</p>
+      <p class="sheet__fine">位置只在本机参与计算 · 抵达时才向地名服务查询一次</p>
     </div>
   </div>
 </div>

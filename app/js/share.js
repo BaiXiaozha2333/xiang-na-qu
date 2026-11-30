@@ -5,14 +5,14 @@ import { formatMetersFull, formatDuration, degLabel } from "./util.js";
 
 const W = 1080;
 const H = 1350;
-const PAPER = "#f7f7f3";
-const INK = "#111216";
-const RED = "#002fa7";
-const GREY = "rgba(17,18,22,.5)";
-const LINE = "rgba(17,18,22,.24)";
+const PAPER = "#f5f7ff";
+const INK = "#1b2340";
+const RED = "#4f6bff";
+const GREY = "rgba(27,35,64,.55)";
+const LINE = "rgba(27,35,64,.12)";
 const CN = '"Noto SC","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif';
-const DISPLAY = 'Inter, "PingFang SC", sans-serif';
-const UI = '"JB Mono", "PingFang SC", "Microsoft YaHei", sans-serif';
+const DISPLAY = 'Outfit, "PingFang SC", sans-serif';
+const UI = 'Outfit, "PingFang SC", "Microsoft YaHei", sans-serif';
 
 function txt(ctx, str, x, y, o = {}) {
   const {
@@ -82,7 +82,7 @@ function drawMark(ctx, x, y, s) {
 
 function drawGrid(ctx) {
   ctx.save();
-  ctx.strokeStyle = "rgba(17,18,22,.06)";
+  ctx.strokeStyle = "rgba(27,35,64,.06)";
   ctx.lineWidth = 1;
   for (let x = 0; x <= W; x += 90) {
     ctx.beginPath();
@@ -101,13 +101,13 @@ function drawGrid(ctx) {
 
 function drawBlobs(ctx) {
   const g1 = ctx.createRadialGradient(W * 0.92, 90, 0, W * 0.92, 90, 640);
-  g1.addColorStop(0, "rgba(0,47,167,.06)");
+  g1.addColorStop(0, "rgba(79,107,255,.08)");
   g1.addColorStop(1, "rgba(0,47,167,0)");
   ctx.fillStyle = g1;
   ctx.fillRect(0, 0, W, H);
 
   const g2 = ctx.createRadialGradient(W * 0.08, H - 80, 0, W * 0.08, H - 80, 620);
-  g2.addColorStop(0, "rgba(0,47,167,.04)");
+  g2.addColorStop(0, "rgba(124,149,255,.07)");
   g2.addColorStop(1, "rgba(0,47,167,0)");
   ctx.fillStyle = g2;
   ctx.fillRect(0, 0, W, H);
@@ -123,14 +123,20 @@ function fmtDate(iso) {
 function drawTrace(ctx, note) {
   const box = { x: 64, y: 742, w: 952, h: 330 };
   ctx.save();
-  ctx.fillStyle = "rgba(236,236,229,.9)";
-  ctx.fillRect(box.x, box.y, box.w, box.h);
+  ctx.fillStyle = "rgba(240,243,251,.95)";
   ctx.strokeStyle = LINE;
   ctx.lineWidth = 1.2;
-  ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
+  ctx.beginPath();
+  if (ctx.roundRect) {
+    ctx.roundRect(box.x, box.y, box.w, box.h, 24);
+  } else {
+    ctx.rect(box.x, box.y, box.w, box.h);
+  }
+  ctx.fill();
+  ctx.stroke();
 
   // 内部网格
-  ctx.strokeStyle = "rgba(17,18,22,.06)";
+  ctx.strokeStyle = "rgba(27,35,64,.06)";
   ctx.lineWidth = 1;
   for (let x = box.x + 40; x < box.x + box.w; x += 48) {
     ctx.beginPath();
@@ -160,7 +166,7 @@ function drawTrace(ctx, note) {
     // 直线（终点方向）作为对照
     ctx.save();
     ctx.setLineDash([7, 9]);
-    ctx.strokeStyle = "rgba(17,18,22,.22)";
+    ctx.strokeStyle = "rgba(27,35,64,.18)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(fit.start[0], fit.start[1]);
@@ -186,7 +192,7 @@ function drawTrace(ctx, note) {
 
     ctx.beginPath();
     ctx.arc(fit.end[0], fit.end[1], 16, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(0,47,167,.3)";
+    ctx.strokeStyle = "rgba(79,107,255,.32)";
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -197,7 +203,7 @@ function drawTrace(ctx, note) {
     ctx.restore();
   } else {
     ctx.save();
-    ctx.strokeStyle = "rgba(17,18,22,.3)";
+    ctx.strokeStyle = "rgba(27,35,64,.25)";
     ctx.setLineDash([8, 10]);
     ctx.beginPath();
     ctx.moveTo(box.x + 80, box.y + box.h / 2);
@@ -215,8 +221,8 @@ export async function renderCard(note) {
   try { await document.fonts.ready; } catch { /* noop */ }
   try {
     await Promise.all([
-      document.fonts.load('200 42px Inter'),
-      document.fonts.load('500 24px "JB Mono"'),
+      document.fonts.load('500 42px Outfit'),
+      document.fonts.load('500 24px Outfit'),
     ]);
   } catch { /* noop */ }
 
@@ -229,13 +235,30 @@ export async function renderCard(note) {
   ctx.fillRect(0, 0, W, H);
   drawBlobs(ctx);
   drawGrid(ctx);
-  ctx.fillStyle = RED;
-  ctx.fillRect(0, 0, W, 10);
+  // 柔和圆角白卡：外层是浅雾蓝，内层是白色卡片
+  const cardX = 28, cardY = 28, cardW = W - 56, cardH = H - 56, cardR = 44;
+  ctx.save();
+  ctx.shadowColor = "rgba(64,86,166,.16)";
+  ctx.shadowBlur = 48;
+  ctx.shadowOffsetY = 16;
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  if (ctx.roundRect) {
+    ctx.roundRect(cardX, cardY, cardW, cardH, cardR);
+  } else {
+    ctx.moveTo(cardX + cardR, cardY);
+    ctx.arcTo(cardX + cardW, cardY, cardX + cardW, cardY + cardH, cardR);
+    ctx.arcTo(cardX + cardW, cardY + cardH, cardX, cardY + cardH, cardR);
+    ctx.arcTo(cardX, cardY + cardH, cardX, cardY, cardR);
+    ctx.arcTo(cardX, cardY, cardX + cardW, cardY, cardR);
+  }
+  ctx.fill();
+  ctx.restore();
 
   // 品牌
   drawMark(ctx, 64, 72, 46);
   txt(ctx, "向哪去", 130, 112, { size: 34, weight: 900, spacing: 3 });
-  txt(ctx, "WHERE TO?", 132, 138, { size: 10, family: UI, color: GREY, spacing: 5 });
+  txt(ctx, "随机藏一个地方", 132, 138, { size: 10, family: CN, color: GREY, spacing: 1 });
 
   txt(ctx, "抵达记录", W - 64, 108, {
     size: 12, family: UI, color: GREY, align: "right", spacing: 3,
@@ -251,7 +274,7 @@ export async function renderCard(note) {
   // ARRIVED
   ctx.fillStyle = RED;
   ctx.fillRect(64, 226, 9, 9);
-  txt(ctx, "ARRIVED / 抵达", 86, 237, { size: 13, family: UI, color: GREY, spacing: 3 });
+  txt(ctx, "抵达", 86, 237, { size: 13, family: CN, color: GREY, spacing: 3 });
 
   // 名称
   const name = note.name || "一处无名之地";
@@ -277,7 +300,7 @@ export async function renderCard(note) {
     txt(ctx, label, x, statsY + 34, { size: 12, family: UI, color: GREY, spacing: 2.5 });
     txt(ctx, value, x, statsY + 86, { size: 42, family: DISPLAY, color: INK, spacing: 0.5 });
     if (i > 0) {
-      ctx.strokeStyle = "rgba(17,18,22,.12)";
+      ctx.strokeStyle = "rgba(27,35,64,.10)";
       ctx.beginPath();
       ctx.moveTo(x - 22.5, statsY + 12);
       ctx.lineTo(x - 22.5, statsY + 108);
@@ -293,8 +316,6 @@ export async function renderCard(note) {
   drawTrace(ctx, note);
 
   // 底部
-  ctx.fillStyle = RED;
-  ctx.fillRect(0, H - 10, W, 10);
   ctx.strokeStyle = LINE;
   ctx.beginPath();
   ctx.moveTo(64, 1216.5);
@@ -303,14 +324,14 @@ export async function renderCard(note) {
 
   ctx.fillStyle = RED;
   ctx.fillRect(64, 1242, 7, 7);
-  txt(ctx, "向哪去 · XIANG NA QU", 82, 1252, {
+  txt(ctx, "向哪去", 82, 1252, {
     size: 12, family: UI, color: GREY, spacing: 3,
   });
   txt(ctx, fmtDate(note.at), W - 64, 1252, {
     size: 12, family: UI, color: GREY, align: "right", spacing: 2,
   });
   txt(ctx, `坐标 ${Number(note.lat).toFixed(5)}, ${Number(note.lng).toFixed(5)}`, W - 64, 1280, {
-    size: 11, family: UI, color: "rgba(17,18,22,.32)", align: "right", spacing: 1,
+    size: 11, family: UI, color: "rgba(27,35,64,.35)", align: "right", spacing: 1,
   });
 
   return canvas;

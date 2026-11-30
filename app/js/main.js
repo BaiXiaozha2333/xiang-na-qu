@@ -77,6 +77,7 @@ const el = {
   sBearing: $("#sBearing"),
   sSteps: $("#sSteps"),
   btnAgain: $("#btnAgain"),
+  btnCloseReveal: $("#btnCloseReveal"),
   btnRevealArchive: $("#btnRevealArchive"),
   confetti: $("#confetti"),
   revealTrace: $("#revealTrace"),
@@ -178,7 +179,7 @@ function themeIsDark() {
 
 function syncThemeColor() {
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", themeIsDark() ? "#0b0d12" : "#f7f7f3");
+  if (meta) meta.setAttribute("content", themeIsDark() ? "#0b1020" : "#f5f7ff");
 }
 
 function syncThemeButtons() {
@@ -293,6 +294,8 @@ function bindUI() {
 
   el.btnStart.addEventListener("click", () => begin());
   el.btnQuit.addEventListener("click", onQuitTap);
+  el.btnCloseReveal?.addEventListener("click", () => { closeReveal(); goHome(); });
+
   el.btnAgain.addEventListener("click", () => {
     closeReveal();
     goHome();
@@ -993,7 +996,7 @@ function resetReadout() {
    ============================================================ */
 
 function showLocating() {
-  el.locTitle.textContent = "LOCATING / 正在定位";
+  el.locTitle.textContent = "正在定位";
   el.locBig.textContent = "先确定你在哪。";
   el.locText.textContent = "允许一次定位即可。整个过程只在本机进行，位置不会离开这台设备。";
   el.permLine.textContent = "定位权限：正在检查…";
@@ -1019,31 +1022,31 @@ async function showLocateError(err) {
 
   const messages = {
     insecure: {
-      title: "INSECURE / 不是安全地址",
+      title: "不是安全地址",
       big: "浏览器不会问权限。",
       text: "现在打开的是 http 地址。浏览器规定只有 https 或 localhost 才能定位，所以连权限窗都不会弹。\n把它放到 HTTPS 上再打开，或者在电脑本机用 localhost 访问。",
       primary: "再检查一次",
     },
     denied: {
-      title: "PERMISSION DENIED / 权限被拒绝",
+      title: "权限被拒绝",
       big: "定位权限被关掉了。",
       text: "你之前拒绝过定位。浏览器不允许网页再次弹窗，需要你手动打开：\niPhone：Safari 地址栏「大小」→ 网站设置 → 位置 → 允许\nAndroid Chrome：地址栏左侧图标 → 权限 → 位置 → 允许\n打开后回到这里，我会自动重试。",
       primary: "我打开了，重试",
     },
     unavailable: {
-      title: "NO SIGNAL / 没有信号",
+      title: "没有信号",
       big: "信号不好。",
       text: "暂时收不到位置信号，可能在地下或室内。走到开阔一点的地方再试，或者先看一段演示。",
       primary: "重新定位",
     },
     timeout: {
-      title: "TIMEOUT / 超时",
+      title: "定位超时",
       big: "等太久了。",
       text: "定位迟迟没有回应。可以重试，或者先试走一段演示。",
       primary: "重新定位",
     },
     unsupported: {
-      title: "UNSUPPORTED / 不支持",
+      title: "这里没有定位",
       big: "这里没有定位。",
       text: "当前环境没有开放定位能力。可以先试走一段演示，感受一下完整的流程。",
       primary: "重新定位",
@@ -1117,7 +1120,7 @@ function burstConfetti() {
   const box = el.confetti;
   box.innerHTML = "";
   if (U.reducedMotion()) return;
-  const colors = ["var(--accent)", "var(--ink)", "var(--paper-2)"];
+  const colors = ["var(--accent)", "var(--warm)", "var(--soft)"];
   for (let i = 0; i < 28; i++) {
     const piece = document.createElement("i");
     const w = 4 + Math.random() * 16;
