@@ -3,7 +3,7 @@
 > 不知道要去哪，才叫出发。
 > 随机抽一个地方把它藏起来，只给你方向和距离；走到那里，它才说出自己的名字。
 
-v0.9.10 · 圆润、简单、好按；GPS 重写成一条链路：当前位置 + 目标位置 → 直线距离。没有平滑、锚点、速度门限、已走、精度、步数、进度环；数字就是 GPS 返回的原始距离，所以 GPS 飘的时候它会跟着飘——这是传感器，不是网页或算法。导航只留箭头、距离、用时；罗盘只留一根指针。定位用 watchPosition + 1s getCurrentPosition 轮询兜底，但浏览器仍可能节流；真正接近实时需要原生 app。支持真正的浅色 / 深色主题；桌面端暂时居中。
+v0.9.11 · 圆润、简单、好按；GPS 重写成一条链路：当前位置 + 目标位置 → 直线距离。没有平滑、锚点、速度门限、已走、精度、步数、进度环；数字就是 GPS 返回的原始距离，所以 GPS 飘的时候它会跟着飘——这是传感器，不是网页或算法。导航只留箭头、距离、用时；罗盘只留一根指针。定位用 watchPosition + 1s getCurrentPosition 轮询兜底，但浏览器仍可能节流；真正接近实时需要原生 app。支持真正的浅色 / 深色主题；桌面端暂时居中。
 
 **稳定访问**：<https://baixiaozha2333.github.io/xiang-na-qu/>
 （GitHub Pages，HTTPS。以后每次改完我 push 一次，Actions 自动发布，手机刷新即可。）
@@ -49,7 +49,7 @@ v0.9.10 · 圆润、简单、好按；GPS 重写成一条链路：当前位置 +
 
 原生 Android 壳，复用同一套网页 UI；定位改为 Android 自带 `LocationManager`（GPS + 网络，1 秒更新），罗盘改为原生 `SensorManager`。
 
-- 最新安装包：[xiang-na-qu-1.0.18.apk](https://baixiaozha2333.github.io/xiang-na-qu/download/xiang-na-qu-1.0.18.apk)
+- 最新安装包：[xiang-na-qu-1.0.19.apk](https://baixiaozha2333.github.io/xiang-na-qu/download/xiang-na-qu-1.0.19.apk)
 - 固定入口（始终指向最新）：[xiang-na-qu.apk](https://baixiaozha2333.github.io/xiang-na-qu/download/xiang-na-qu.apk)
 - 安装：手机浏览器打开下载链接，允许“安装未知应用”，安装即可。
 - 源码：`native/`（Capacitor 6 + NativeGeo / NativeCompass 两个本地插件）。

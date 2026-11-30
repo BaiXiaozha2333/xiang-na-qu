@@ -65,6 +65,8 @@ const el = {
   locActions: $("#locActions"),
   permLine: $("#permLine"),
   btnRetry: $("#btnRetry"),
+  btnOpenBrowser: $("#btnOpenBrowser"),
+  btnCopyLink: $("#btnCopyLink"),
   btnDemo: $("#btnDemo"),
   btnCancelLocate: $("#btnCancelLocate"),
 
@@ -914,6 +916,8 @@ function bindUI() {
     state.forceDemo = false;
     begin();
   });
+  el.btnOpenBrowser?.addEventListener("click", openInBrowser);
+  el.btnCopyLink?.addEventListener("click", copyCurrentLink);
   el.btnDemo.addEventListener("click", () => {
     hideLocating();
     attempt++;
@@ -1636,6 +1640,10 @@ function showLocating() {
   el.permLine.textContent = "定位权限：正在检查…";
   el.permLine.classList.remove("is-warn");
   el.locActions.hidden = true;
+  el.btnRetry.hidden = false;
+  if (el.btnOpenBrowser) el.btnOpenBrowser.hidden = true;
+  if (el.btnCopyLink) el.btnCopyLink.hidden = true;
+  el.btnDemo.hidden = false;
   el.locating.hidden = false;
   el.btnCancelLocate.hidden = false;
   geoPermissionState().then((st) => {
@@ -1647,7 +1655,67 @@ function hideLocating() {
   el.locating.hidden = true;
 }
 
+function isBiliToyApp() {
+  if (!location.pathname.startsWith("/toy/")) return false;
+  if (typeof window.toy !== "undefined") return true;
+  const ua = navigator.userAgent || "";
+  return /biliapp|bilibili/i.test(ua);
+}
+
+function showToyLocateBlocked() {
+  el.locTitle.textContent = "B站 内无法定位";
+  el.locBig.textContent = "去浏览器里走这一程。";
+  el.locText.textContent = "B站 App 的 Toy 页面不开放网页定位，Toy 目前也没有开放位置 API。\n请点右上角「…」→ 在浏览器打开；或者复制链接，粘贴到浏览器里打开。\n在浏览器里允许定位后，从浏览器开始走这一程。";
+  el.permLine.textContent = "定位权限：B站 App 内不可用";
+  el.permLine.classList.add("is-warn");
+  el.btnRetry.hidden = true;
+  if (el.btnOpenBrowser) el.btnOpenBrowser.hidden = false;
+  if (el.btnCopyLink) el.btnCopyLink.hidden = false;
+  el.btnDemo.hidden = false;
+  el.locActions.hidden = false;
+  el.locating.hidden = false;
+  el.btnCancelLocate.hidden = false;
+}
+
+async function openInBrowser() {
+  const url = location.href;
+  try {
+    const win = window.open(url, "_blank", "noopener");
+    if (!win) throw new Error("blocked");
+  } catch {
+    await copyCurrentLink();
+  }
+}
+
+async function copyCurrentLink() {
+  const url = location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("链接已复制，粘贴到浏览器打开");
+    return;
+  } catch { /* noop */ }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = url;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    toast("链接已复制，粘贴到浏览器打开");
+  } catch {
+    toast("复制失败，请长按页面地址复制");
+  }
+}
+
 async function showLocateError(err) {
+  if (isBiliToyApp()) {
+    showToyLocateBlocked();
+    return;
+  }
   const secure = window.isSecureContext;
   const pstate = await geoPermissionState();
   let code = err && err.code ? err.code : "unavailable";
@@ -1693,6 +1761,10 @@ async function showLocateError(err) {
   el.locText.textContent = m.text;
   el.btnRetry.querySelector(".btn__label").textContent = m.primary || "重新定位";
   updatePermLine(pstate, secure);
+  el.btnRetry.hidden = false;
+  if (el.btnOpenBrowser) el.btnOpenBrowser.hidden = true;
+  if (el.btnCopyLink) el.btnCopyLink.hidden = true;
+  el.btnDemo.hidden = false;
   el.locActions.hidden = false;
   el.locating.hidden = false;
   el.btnCancelLocate.hidden = false;
@@ -2116,6 +2188,7 @@ async function onShare() {
 }
 
 function registerServiceWorker() {
+  if (location.pathname.startsWith("/toy/")) return;
   if (!("serviceWorker" in navigator)) return;
   const secure = location.protocol === "https:"
     || location.hostname === "localhost"
