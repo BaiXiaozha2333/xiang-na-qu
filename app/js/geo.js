@@ -17,6 +17,9 @@ export class GeoEngine extends EventTarget {
     this.watchId = null;
     this.pollTimer = null;
     this.pollBusy = false;
+    this.nativeHandler = null;
+    this.nativeHandle = null;
+    this.nativePending = false;
     this.demoTimer = null;
     this.demoPos = null;
     this.demoTarget = null;
@@ -25,7 +28,12 @@ export class GeoEngine extends EventTarget {
   }
 
   static get supported() {
+    if (typeof window !== "undefined" && window.Capacitor?.Plugins?.NativeGeo) return true;
     return typeof navigator !== "undefined" && "geolocation" in navigator;
+  }
+
+  get native() {
+    return typeof window !== "undefined" ? (window.Capacitor?.Plugins?.NativeGeo || null) : null;
   }
 
   static get inToy() {
@@ -51,6 +59,9 @@ export class GeoEngine extends EventTarget {
   async request(timeout = 13000, maximumAge = 0) {
     if (!GeoEngine.supported) {
       throw new GeoError("unsupported", "这个环境没有定位能力");
+    }
+    if (this.native) {
+      return this.requestNative(timeout);
     }
     return new Promise((resolve, reject) => {
       let settled = false;
@@ -83,7 +94,41 @@ export class GeoEngine extends EventTarget {
    * 先拿一个点；如果精度不够，再多等一会儿挑更准的那个。
    * 通过 "fix" 事件把过程中的每一帧精度抛给界面。
    */
+  requestNative(timeout = 13000) {
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const cleanup = () => this.removeEventListener("position", onPos);
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        cleanup();
+        reject(new GeoError("timeout", "定位超时"));
+      }, timeout + 800);
+      const onPos = (e) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+        resolve(e.detail);
+      };
+      this.addEventListener("position", onPos);
+      this.native.once().catch((err) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+        const msg = err && err.message ? err.message : "定位失败";
+        reject(new GeoError(msg.includes("权限") ? "denied" : "unavailable", msg));
+      });
+    });
+  }
+
   async requestBest({ timeout = 15000, goodEnough = 35, extraWait = 4000 } = {}) {
+    if (this.native) {
+      const first = await this.request(timeout);
+      this.dispatchEvent(new CustomEvent("fix", { detail: first }));
+      return first;
+    }
     const first = await this.request(timeout);
     this.dispatchEvent(new CustomEvent("fix", { detail: first }));
     if ((first.accuracy || 9999) <= goodEnough) return first;
@@ -127,6 +172,23 @@ export class GeoEngine extends EventTarget {
     if (!GeoEngine.supported) return;
     this.stop();
     this.mode = "gps";
+    if (this.native) {
+      this.nativePending = true;
+      this.nativeHandler = (e) => this._emit(e.detail);
+      this.native.addListener("position", this.nativeHandler).then((handle) => {
+        if (!this.nativePending) {
+          handle.remove();
+          return;
+        }
+        this.nativeHandle = handle;
+      }).catch(() => {});
+      this.native.start().catch((err) => {
+        this.dispatchEvent(new CustomEvent("error", {
+          detail: new GeoError("unavailable", err && err.message ? err.message : "定位启动失败"),
+        }));
+      });
+      return;
+    }
     this.watchId = navigator.geolocation.watchPosition(
       (p) => this._emit(this._pos(p, "gps")),
       (err) => {
@@ -181,6 +243,15 @@ export class GeoEngine extends EventTarget {
   }
 
   stop() {
+    if (this.native) {
+      this.nativePending = false;
+      if (this.nativeHandle) {
+        this.nativeHandle.remove();
+        this.nativeHandle = null;
+      }
+      this.nativeHandler = null;
+      this.native.stop().catch(() => {});
+    }
     if (this.watchId !== null) {
       try { navigator.geolocation.clearWatch(this.watchId); } catch { /* noop */ }
       this.watchId = null;

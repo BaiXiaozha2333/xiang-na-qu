@@ -1,0 +1,8 @@
+{
+  "appId": "com.xiangnaqu.app",
+  "appName": "向哪去",
+  "webDir": "../app",
+  "server": {
+    "androidScheme": "https"
+  }
+}

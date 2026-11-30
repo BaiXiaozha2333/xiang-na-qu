@@ -9,10 +9,17 @@ export class Compass extends EventTarget {
     this.source = "none"; // 'absolute' | 'none'
     this.manual = 0;
     this._enabled = false;
+    this._nativeHandler = null;
+    this._nativeHandle = null;
     this._onOrient = this._onOrient.bind(this);
   }
 
+  get native() {
+    return typeof window !== "undefined" ? (window.Capacitor?.Plugins?.NativeCompass || null) : null;
+  }
+
   get supported() {
+    if (this.native) return true;
     return typeof window !== "undefined" && "DeviceOrientationEvent" in window;
   }
 
@@ -24,6 +31,34 @@ export class Compass extends EventTarget {
   async enable() {
     if (this._enabled) return this.ready;
     this._enabled = true;
+
+    if (this.native) {
+      this._nativeHandler = (e) => {
+        const a = e.detail ? e.detail.azimuth : null;
+        if (typeof a === "number" && Number.isFinite(a)) {
+          this.heading = this.heading === null ? norm360(a) : lerpAngle(this.heading, norm360(a), 0.32);
+          this._setSource("absolute");
+        }
+      };
+      try {
+        this._nativeHandle = await this.native.addListener("heading", this._nativeHandler);
+        await this.native.start();
+      } catch {
+        this._setSource("none");
+        return false;
+      }
+      await new Promise((resolve) => {
+        const started = performance.now();
+        const tick = () => {
+          if (this.heading !== null) return resolve();
+          if (performance.now() - started > 1800) return resolve();
+          setTimeout(tick, 60);
+        };
+        tick();
+      });
+      if (this.heading === null) this._setSource("none");
+      return this.ready;
+    }
 
     if (!this.supported) {
       this._setSource("none");
@@ -63,6 +98,12 @@ export class Compass extends EventTarget {
   }
 
   disable() {
+    if (this._nativeHandle) {
+      this._nativeHandle.remove();
+      this._nativeHandle = null;
+    }
+    this._nativeHandler = null;
+    if (this.native) this.native.stop().catch(() => {});
     window.removeEventListener("deviceorientationabsolute", this._onOrient, true);
     window.removeEventListener("deviceorientation", this._onOrient, true);
     this._enabled = false;

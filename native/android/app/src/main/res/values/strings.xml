@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">向哪去</string>
+    <string name="title_activity_main">向哪去</string>
+    <string name="package_name">com.xiangnaqu.app</string>
+    <string name="custom_url_scheme">com.xiangnaqu.app</string>
+</resources>
