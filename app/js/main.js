@@ -16,8 +16,10 @@ import { renderTraceInto } from "./trace.js";
 import { renderCard, shareCard } from "./share.js";
 import { amapMarkerUrl, amapStaticMapUrl } from "./coord.js";
 import * as U from "./util.js";
+import { Coop } from "./coop.js";
 
 const $ = (sel) => document.querySelector(sel);
+const coop = new Coop();
 
 const el = {
   body: document.body,
@@ -77,6 +79,7 @@ const el = {
   btnAgain: $("#btnAgain"),
   btnCloseReveal: $("#btnCloseReveal"),
   btnRevealArchive: $("#btnRevealArchive"),
+  btnRevealRecord: $("#btnRevealRecord"),
   confetti: $("#confetti"),
   revealTrace: $("#revealTrace"),
   traceSvg: $("#traceSvg"),
@@ -112,6 +115,39 @@ const el = {
   btnCloseHowto: $("#btnCloseHowto"),
   btnHowtoStart: $("#btnHowtoStart"),
 
+  record: $("#record"),
+  recordPlace: $("#recordPlace"),
+  recordPhotoPick: $("#btnRecordPhoto"),
+  recordPhotoInput: $("#recordPhotoInput"),
+  recordPreview: $("#recordPreview"),
+  recordPreviewImg: $("#recordPreviewImg"),
+  btnRecordRemove: $("#btnRecordRemove"),
+  recordStory: $("#recordStory"),
+  recordCount: $("#recordCount"),
+  btnRecordSave: $("#btnRecordSave"),
+  btnRecordSkip: $("#btnRecordSkip"),
+  btnCloseRecord: $("#btnCloseRecord"),
+
+  btnCoop: $("#btnCoop"),
+  coopEntryText: $("#coopEntryText"),
+  coop: $("#coop"),
+  coopTitle: $("#coopTitle"),
+  coopEyebrow: $("#coopEyebrow"),
+  coopSetup: $("#coopSetup"),
+  coopRoom: $("#coopRoom"),
+  coopName: $("#coopName"),
+  coopCodeInput: $("#coopCodeInput"),
+  btnCoopHost: $("#btnCoopHost"),
+  btnCoopJoin: $("#btnCoopJoin"),
+  btnCloseCoop: $("#btnCloseCoop"),
+  coopCode: $("#coopCode"),
+  btnCoopCopy: $("#btnCoopCopy"),
+  coopStatus: $("#coopStatus"),
+  coopMembers: $("#coopMembers"),
+  btnCoopLeave: $("#btnCoopLeave"),
+  btnCoopChip: $("#btnCoopChip"),
+  coopChipText: $("#coopChipText"),
+
   toast: $("#toast"),
 };
 
@@ -123,6 +159,11 @@ const state = {
   busy: false,
   forceDemo: false,
   mockGeo: false,
+  coopRole: null,
+  coopName: "",
+  coopCode: null,
+  coopDest: null,
+  coopRange: null,
   origin: null,
   destination: null,
   startedAt: 0,
@@ -329,6 +370,9 @@ function hapticHot() {
 
 const TAP_SELECTOR = "button, a[href], input, select, textarea, label, [role='button'], [role='radio'], [role='switch'], .brand, .arrow-card, .segmented";
 let lastClickFeedbackAt = 0;
+let recordNote = null;
+let recordMode = "arrival";
+let recordPhoto = null;
 
 function clickFeedback() {
   const now = performance.now();
@@ -337,6 +381,311 @@ function clickFeedback() {
   if (settings.sound) sound.tick();
   hapticTap();
 }
+
+/* ============================================================
+   行程记录
+   ============================================================ */
+
+function openRecord(note, { mode = "arrival" } = {}) {
+  if (!note || !el.record) return;
+  recordNote = note;
+  recordMode = mode;
+  recordPhoto = note.photo || null;
+  if (el.recordPlace) {
+    el.recordPlace.textContent = `${note.name || "这一程"}${note.area ? ` · ${note.area}` : ""}`;
+  }
+  if (el.recordStory) el.recordStory.value = note.story || "";
+  if (el.recordCount) el.recordCount.textContent = `${el.recordStory?.value.length || 0} / 280`;
+  if (el.recordPhotoInput) el.recordPhotoInput.value = "";
+  updateRecordPhotoUI();
+  el.record.hidden = false;
+  state.layer = "record";
+}
+
+function closeRecord() {
+  if (!el.record) return;
+  el.record.hidden = true;
+  if (state.layer === "record") state.layer = null;
+  recordNote = null;
+  recordMode = "arrival";
+  recordPhoto = null;
+  if (el.recordPhotoInput) el.recordPhotoInput.value = "";
+  if (el.recordStory) el.recordStory.value = "";
+  if (el.recordPreviewImg) el.recordPreviewImg.removeAttribute("src");
+  updateRecordPhotoUI();
+}
+
+function updateRecordPhotoUI() {
+  const hasPhoto = !!recordPhoto;
+  const story = (el.recordStory?.value || "").trim();
+  if (el.recordPreview) el.recordPreview.hidden = !hasPhoto;
+  if (el.recordPhotoPick) el.recordPhotoPick.hidden = hasPhoto;
+  if (el.recordPreviewImg && hasPhoto) el.recordPreviewImg.src = recordPhoto;
+  if (el.btnRecordSave) el.btnRecordSave.disabled = !hasPhoto && !story;
+  if (el.recordCount) el.recordCount.textContent = `${el.recordStory?.value.length || 0} / 280`;
+}
+
+async function onRecordPhoto(file) {
+  if (!file) return;
+  try {
+    recordPhoto = await compressPhoto(file);
+    updateRecordPhotoUI();
+  } catch {
+    toast("这张照片没读出来，换一张试试");
+  }
+}
+
+function compressPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const max = 900;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      try {
+        resolve(canvas.toDataURL("image/jpeg", 0.68));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("bad image"));
+    };
+    img.src = url;
+  });
+}
+
+function saveRecord() {
+  if (!recordNote) return;
+  const noteId = recordNote.id;
+  const story = (el.recordStory?.value || "").trim();
+  const hasPhoto = !!recordPhoto;
+  if (!story && !recordPhoto) {
+    closeRecord();
+    return;
+  }
+  const updated = {
+    ...recordNote,
+    photo: recordPhoto || null,
+    story,
+    recordedAt: new Date().toISOString(),
+  };
+  if (recordMode === "arrival") updateNote(noteId, updated);
+  else addNote(updated);
+
+  const stored = loadNotes().find((n) => n.id === noteId);
+  const photoLost = hasPhoto && !!stored && !stored.photo;
+  const storyLost = !!story && !!stored && stored.story !== story;
+  renderArchive();
+  updateArchiveBadge();
+  closeRecord();
+  if (!stored) toast("记录没能写进本机档案，可能是存储空间满了");
+  else if (photoLost) toast("照片太大，没能写进本机档案");
+  else if (storyLost) toast("记录没能写进本机档案，可能是存储空间满了");
+  else toast(hasPhoto ? "照片和记录已收进档案" : "记录已收进档案");
+}
+
+function buildQuitNote() {
+  const dest = state.destination;
+  const fix = state.filteredPos || state.lastPos || state.origin;
+  if (!dest || !fix) return null;
+  return {
+    id: U.uid(),
+    name: "未抵达",
+    area: "这一程停在半路",
+    provider: "",
+    lat: fix.lat,
+    lng: fix.lng,
+    accuracy: Math.round(fix.accuracy || 0),
+    destLat: dest.lat,
+    destLng: dest.lng,
+    at: new Date().toISOString(),
+    distance: Math.round(dest.distance),
+    duration: Math.round(journeyDurationMs() / 1000),
+    source: state.mode,
+    debug: false,
+    track: Array.isArray(state.track) ? state.track.slice(-400) : [],
+  };
+}
+
+/* ============================================================
+   同行
+   ============================================================ */
+
+const COOP_NAME_KEY = "xnq.coopName.v1";
+
+function loadCoopName() {
+  try { return localStorage.getItem(COOP_NAME_KEY) || ""; } catch { return ""; }
+}
+function saveCoopName(name) {
+  try { localStorage.setItem(COOP_NAME_KEY, name); } catch { /* noop */ }
+}
+
+function renderCoop() {
+  if (!el.coop) return;
+  const active = coop.active;
+  const pending = !!state.coopRole && !active;
+  if (el.coopSetup) el.coopSetup.hidden = active;
+  if (el.coopRoom) el.coopRoom.hidden = !active;
+  if (el.coopTitle) el.coopTitle.textContent = active ? "同行中" : "同行";
+  if (el.coopEyebrow) el.coopEyebrow.textContent = active ? `${coop.memberCount} / 12 人` : "和朋友一起";
+  if (el.coopName && document.activeElement !== el.coopName) {
+    el.coopName.value = state.coopName || loadCoopName() || "";
+  }
+  if (el.coopCode) el.coopCode.textContent = active ? coop.code : "------";
+  if (el.coopStatus) {
+    if (active) {
+      const role = coop.isHost ? "你是房主" : "你是同行者";
+      el.coopStatus.textContent = `${role} · ${coop.connected ? "已连接" : "连接中"} · ${coop.memberCount} / 12`;
+    } else if (pending) {
+      el.coopStatus.textContent = "已开启，启程后生成邀请码";
+    } else {
+      el.coopStatus.textContent = "";
+    }
+  }
+  if (el.coopMembers) {
+    el.coopMembers.textContent = "";
+    if (active) {
+      coop.ranking.forEach((m, i) => {
+        const li = document.createElement("li");
+        li.className = "coop-member" + (m.self ? " is-self" : "");
+        const rank = document.createElement("span");
+        rank.className = "coop-member__rank";
+        rank.textContent = String(i + 1);
+        const main = document.createElement("div");
+        main.className = "coop-member__main";
+        const name = document.createElement("b");
+        name.textContent = `${m.name || "同行"}${m.self ? " · 我" : ""}${m.role === "host" ? " · 房主" : ""}`;
+        const toDest = document.createElement("span");
+        toDest.textContent = m.destDist != null
+          ? `距终点 ${U.formatMetersFull(m.destDist)} · ${U.bearingLabel(m.destBearing)}`
+          : "等位置…";
+        const toMe = document.createElement("span");
+        toMe.textContent = m.self
+          ? "你在这里"
+          : m.toMe != null
+            ? `对你 ${U.formatMetersFull(m.toMe)} · ${U.bearingLabel(m.toMeBearing)}`
+            : "在等位置";
+        main.append(name, toDest, toMe);
+        const dist = document.createElement("span");
+        dist.className = "coop-member__dist";
+        dist.textContent = m.destDist != null ? U.formatMetersFull(m.destDist) : "—";
+        li.append(rank, main, dist);
+        el.coopMembers.appendChild(li);
+      });
+    }
+  }
+  if (el.btnCoopChip) {
+    const show = active && (state.act === "nav" || !el.coop.hidden);
+    el.btnCoopChip.hidden = !show;
+    if (el.coopChipText) el.coopChipText.textContent = `${coop.memberCount}/12`;
+  }
+  if (el.btnCoop) {
+    const text = el.coopEntryText || el.btnCoop;
+    if (active) text.textContent = `同行 · ${coop.memberCount}`;
+    else if (pending) text.textContent = "同行 · 待启程";
+    else text.textContent = "同行";
+    el.btnCoop.classList.toggle("is-on", active || pending);
+  }
+}
+
+function openCoop() {
+  if (!el.coop) return;
+  if (el.coopName && !el.coopName.value) {
+    el.coopName.value = state.coopName || loadCoopName() || "";
+  }
+  renderCoop();
+  el.coop.hidden = false;
+  state.layer = "coop";
+}
+
+function closeCoop() {
+  if (!el.coop) return;
+  el.coop.hidden = true;
+  if (state.layer === "coop") state.layer = null;
+}
+
+function setCoopHost() {
+  const name = (el.coopName?.value || "").trim().slice(0, 8) || "我";
+  state.coopRole = "host";
+  state.coopName = name;
+  state.coopCode = null;
+  state.coopDest = null;
+  state.coopRange = null;
+  saveCoopName(name);
+  closeCoop();
+  renderCoop();
+  toast("已开启同行，启程后生成邀请码");
+}
+
+async function joinCoopAsGuest() {
+  const code = (el.coopCodeInput?.value || "").replace(/\D/g, "").slice(0, 6);
+  const name = (el.coopName?.value || "").trim().slice(0, 8) || "我";
+  if (code.length !== 6) {
+    toast("邀请码是 6 位数字");
+    return;
+  }
+  if (state.busy || state.act === "nav") return;
+  if (el.btnCoopJoin) el.btnCoopJoin.disabled = true;
+  try {
+    toast("正在加入同行…");
+    await coop.join({ code, name });
+    state.coopRole = "guest";
+    state.coopName = name;
+    state.coopCode = code;
+    state.coopDest = coop.dest;
+    state.coopRange = coop.range;
+    saveCoopName(name);
+    closeCoop();
+    renderCoop();
+    await begin({ coopGuest: true });
+  } catch (err) {
+    await coop.leave(false);
+    state.coopRole = null;
+    state.coopCode = null;
+    state.coopDest = null;
+    renderCoop();
+    toast(err?.message || "加入失败，检查邀请码和网络");
+  } finally {
+    if (el.btnCoopJoin) el.btnCoopJoin.disabled = false;
+  }
+}
+
+async function leaveCoop(silent = false) {
+  await coop.leave();
+  state.coopRole = null;
+  state.coopCode = null;
+  state.coopDest = null;
+  state.coopRange = null;
+  closeCoop();
+  renderCoop();
+  if (!silent) toast("已结束同行");
+}
+
+async function copyCoopCode() {
+  if (!coop.code) return;
+  try {
+    await navigator.clipboard.writeText(coop.code);
+    toast("邀请码已复制");
+  } catch {
+    toast(`邀请码：${coop.code}`);
+  }
+}
+
+coop.addEventListener("change", renderCoop);
+coop.addEventListener("error", (e) => {
+  toast(e.detail?.message || "同行出错了");
+  if (coop.role === "guest") setTimeout(() => leaveCoop(true), 900);
+});
 
 function bindUI() {
   let lastRangeDrag = 0;
@@ -479,6 +828,29 @@ function bindUI() {
     goHome();
     openArchive();
   });
+  el.btnRevealRecord?.addEventListener("click", () => openRecord(state.note, { mode: "arrival" }));
+  el.recordPhotoPick?.addEventListener("click", () => el.recordPhotoInput?.click());
+  el.recordPhotoInput?.addEventListener("change", () => {
+    const f = el.recordPhotoInput.files?.[0];
+    el.recordPhotoInput.value = "";
+    if (f) onRecordPhoto(f);
+  });
+  el.btnRecordRemove?.addEventListener("click", () => {
+    recordPhoto = null;
+    updateRecordPhotoUI();
+  });
+  el.recordStory?.addEventListener("input", updateRecordPhotoUI);
+  el.btnRecordSave?.addEventListener("click", saveRecord);
+  el.btnRecordSkip?.addEventListener("click", closeRecord);
+  el.btnCloseRecord?.addEventListener("click", closeRecord);
+
+  el.btnCoop?.addEventListener("click", openCoop);
+  el.btnCloseCoop?.addEventListener("click", closeCoop);
+  el.btnCoopHost?.addEventListener("click", setCoopHost);
+  el.btnCoopJoin?.addEventListener("click", joinCoopAsGuest);
+  el.btnCoopLeave?.addEventListener("click", () => leaveCoop());
+  el.btnCoopCopy?.addEventListener("click", copyCoopCode);
+  el.btnCoopChip?.addEventListener("click", openCoop);
 
   el.btnArchive.addEventListener("click", openArchive);
   el.btnCloseArchive.addEventListener("click", () => closeLayer(el.archive));
@@ -592,6 +964,8 @@ function bindUI() {
     if (state.layer === "howto") closeHowto();
     else if (state.layer === "settings") closeLayer(el.settings);
     else if (state.layer === "archive") closeLayer(el.archive);
+    else if (state.layer === "record") closeRecord();
+    else if (state.layer === "coop") closeCoop();
   });
 
   document.addEventListener("visibilitychange", () => {
@@ -664,11 +1038,43 @@ async function begin(opts = {}) {
   }
 
   state.origin = origin;
-  state.destination = drawDestination(origin);
+  const coopDest = opts.destination || (state.coopRole === "guest" ? state.coopDest : null);
+  if (coopDest && Number.isFinite(Number(coopDest.lat)) && Number.isFinite(Number(coopDest.lng))) {
+    const cLat = Number(coopDest.lat);
+    const cLng = Number(coopDest.lng);
+    state.destination = {
+      lat: cLat,
+      lng: cLng,
+      bearing: U.bearingBetween(origin.lat, origin.lng, cLat, cLng),
+      distance: U.haversine(origin.lat, origin.lng, cLat, cLng),
+      range: state.coopRange ?? null,
+      coop: true,
+    };
+  } else {
+    state.destination = drawDestination(origin);
+  }
   hideLocating();
   state.busy = false;
   resetStartButton();
   startJourney();
+
+  if (state.coopRole === "host" && !coop.active) {
+    try {
+      await coop.host({ dest: state.destination, range: state.range, name: state.coopName });
+      state.coopCode = coop.code;
+      renderCoop();
+      openCoop();
+      toast(`同行已开启，邀请码 ${coop.code}`);
+    } catch {
+      state.coopRole = null;
+      renderCoop();
+      toast("同行没连上，先自己走这一程");
+    }
+  } else if (coop.active) {
+    state.coopCode = coop.code;
+    renderCoop();
+    openCoop();
+  }
 
   if (state.mode === "gps" && origin.accuracy > 80) {
     setTimeout(() => {
@@ -818,6 +1224,7 @@ function startJourney() {
   updateChip();
   syncCompassUI();
   sound.start();
+  if (coop.active) renderCoop();
 }
 
 function onPosition(pos) {
@@ -844,6 +1251,8 @@ function onPosition(pos) {
   state.dist = dist;
   state.brg = brg;
   state.accuracy = fix.accuracy;
+
+  if (coop.active) coop.updateSelf({ lat, lng, accuracy: fix.accuracy });
 
   dial.setBearing(brg);
   dial.setHeading(compass.effectiveHeading);
@@ -1013,6 +1422,14 @@ function addNameForm(note) {
 function goHome() {
   state.act = "home";
   el.body.dataset.act = "home";
+  if (coop.active || state.coopRole) {
+    coop.leave().catch(() => {});
+    state.coopRole = null;
+    state.coopCode = null;
+    state.coopDest = null;
+    state.coopRange = null;
+    renderCoop();
+  }
   state.origin = null;
   state.destination = null;
   state.lastPos = null;
@@ -1441,6 +1858,25 @@ function renderArchive() {
     extra.textContent = `用时 ${U.formatDuration((n.duration || 0) * 1000)}${tag ? ` · ${tag}` : ""}`;
 
     li.append(no, body, trace, dist, extra);
+
+    if (n.photo || n.story) {
+      const rec = document.createElement("div");
+      rec.className = "note__record";
+      if (n.photo) {
+        const img = document.createElement("img");
+        img.src = n.photo;
+        img.alt = "这一程的照片";
+        img.loading = "lazy";
+        rec.appendChild(img);
+      }
+      if (n.story) {
+        const p = document.createElement("p");
+        p.textContent = n.story;
+        rec.appendChild(p);
+      }
+      li.appendChild(rec);
+    }
+
     el.notesList.appendChild(li);
   });
 }
@@ -1715,8 +2151,10 @@ function quitJourney() {
   clearTimeout(quitTimer);
   el.btnQuit.textContent = "结束";
   el.btnQuit.classList.remove("is-armed");
+  const note = buildQuitNote();
   goHome();
-  toast("已结束。这一程没有留下记录。");
+  toast("已结束。可以随手记下这一程。");
+  if (note) openRecord(note, { mode: "quit" });
 }
 
 async function requestWakeLock() {

@@ -94,6 +94,10 @@
           <button class="cta" id="btnStart" type="button">
             <span class="btn__label">启程</span>
           </button>
+          <button class="coop-entry" id="btnCoop" type="button">
+            <span class="coop-entry__dot" aria-hidden="true"></span>
+            <span id="coopEntryText">同行</span>
+          </button>
         </div>
       </div>
     </section>
@@ -121,6 +125,7 @@
       <div class="nav__foot">
         <p class="hint" id="compassHint"></p>
         <div class="nav-links">
+          <button class="linkbtn coop-chip" id="btnCoopChip" type="button" hidden>同行 · <span id="coopChipText">0</span></button>
           <button class="navmode" id="navMode" type="button" hidden>
             <i></i><span id="navModeText">演示中</span><b id="navModeToggle">暂停</b>
           </button>
@@ -209,6 +214,7 @@
       <footer class="reveal-card__foot">
         <p class="reveal-card__fine" id="revealFine"></p>
         <div class="reveal-card__links">
+          <button class="linkbtn" id="btnRevealRecord" type="button">记录</button>
           <button class="linkbtn" id="btnRevealArchive" type="button">档案</button>
           <a class="linkbtn" id="revealMap" href="#" target="_blank" rel="noopener" hidden>地图 ↗</a>
           <button class="linkbtn" id="btnShare" type="button">分享 ↗</button>
@@ -314,7 +320,7 @@
         </div>
         <div class="row row--stack">
           <div class="row__main"><b>关于</b>
-            <span>向哪去 V0.9.8。一个只给方向与距离的散步工具。位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务，用于确认这是哪里。</span>
+            <span>向哪去 V0.9.9。一个只给方向与距离的散步工具。普通行程的位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务。开启同行时，昵称、邀请码、目的地和实时位置会经公共 MQTT 服务器同步给房间成员。行程照片与文字只保存在本机档案。</span>
           </div>
         </div>
         <div class="row">
@@ -363,8 +369,104 @@
   </div>
 </div>
 
+<!-- ================= RECORD ================= -->
+<div class="layer layer--sheet" id="record" hidden>
+  <div class="sheet sheet--record">
+    <div class="sheet__grip" aria-hidden="true"></div>
+    <header class="sheet__head">
+      <div>
+        <p class="sheet__eyebrow">选填 · 照片与文字</p>
+        <h2 class="sheet__title">记下这一程</h2>
+      </div>
+      <button class="iconbtn" id="btnCloseRecord" type="button" aria-label="关闭记录">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="sheet__body">
+      <p class="record-place" id="recordPlace"></p>
+      <div class="record-photo">
+        <button class="record-photo__pick" id="btnRecordPhoto" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v10H4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span>拍照或选一张</span>
+        </button>
+        <div class="record-photo__preview" id="recordPreview" hidden>
+          <img id="recordPreviewImg" alt="这一程的照片">
+          <button class="record-photo__remove" id="btnRecordRemove" type="button">移除</button>
+        </div>
+        <input id="recordPhotoInput" type="file" accept="image/*" hidden>
+      </div>
+      <label class="record-story" for="recordStory">
+        <span class="record-story__label">写点什么</span>
+        <textarea id="recordStory" rows="4" maxlength="280" placeholder="这一程，印象最深的是什么？"></textarea>
+        <span class="record-story__count" id="recordCount">0 / 280</span>
+      </label>
+      <div class="record-actions">
+        <button class="btn btn--primary" id="btnRecordSave" type="button">
+          <span class="btn__label">保存记录</span>
+        </button>
+        <button class="btn btn--ghost" id="btnRecordSkip" type="button">
+          <span class="btn__label">先不用</span>
+        </button>
+      </div>
+      <p class="record-fine">照片会压缩后存在本机档案里，不会上传。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CO-OP ================= -->
+<div class="layer layer--sheet" id="coop" hidden>
+  <div class="sheet sheet--coop">
+    <div class="sheet__grip" aria-hidden="true"></div>
+    <header class="sheet__head">
+      <div>
+        <p class="sheet__eyebrow" id="coopEyebrow">和朋友一起</p>
+        <h2 class="sheet__title" id="coopTitle">同行</h2>
+      </div>
+      <button class="iconbtn" id="btnCloseCoop" type="button" aria-label="关闭同行">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="sheet__body">
+      <div id="coopSetup">
+        <p class="coop-intro">和朋友去同一个地方。一个人先开房间，其他人用 6 位邀请码加入。</p>
+        <label class="coop-field">
+          <span>你的名字</span>
+          <input id="coopName" type="text" maxlength="8" placeholder="我" autocomplete="off">
+        </label>
+        <button class="btn btn--primary" id="btnCoopHost" type="button">
+          <span class="btn__label">创建房间</span>
+        </button>
+        <div class="coop-or"><span>或加入</span></div>
+        <div class="coop-join">
+          <input id="coopCodeInput" inputmode="numeric" maxlength="6" placeholder="6 位邀请码" aria-label="邀请码">
+          <button class="btn btn--ghost" id="btnCoopJoin" type="button">
+            <span class="btn__label">加入</span>
+          </button>
+        </div>
+        <p class="coop-fine">同行数据会经过公共服务器同步，邀请码只发给朋友。</p>
+      </div>
+      <div id="coopRoom" hidden>
+        <div class="coop-code">
+          <span class="coop-code__label">邀请码</span>
+          <b class="coop-code__value" id="coopCode">------</b>
+          <button class="linkbtn" id="btnCoopCopy" type="button">复制</button>
+        </div>
+        <p class="coop-status" id="coopStatus"></p>
+        <ol class="coop-members" id="coopMembers"></ol>
+        <button class="btn btn--ghost" id="btnCoopLeave" type="button">
+          <span class="btn__label">结束同行</span>
+        </button>
+        <p class="coop-fine">最多 12 人 · 按距离终点实时排序</p>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="./js/vendor/mqtt.min.js"></script>
 <script type="module" src="./js/main.js"></script>
+</body>
+</html>
 </body>
 </html>
