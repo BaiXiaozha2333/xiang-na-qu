@@ -1,7 +1,7 @@
 /* ---------- 向哪去 · 可调参数 ---------- */
 
 export const CONFIG = {
-  version: "0.9.6",
+  version: "0.9.7",
 
   /** 高德开放平台「Web 服务」Key。
    *  留空则只用 OpenStreetMap；也可以在应用「设置 → 高德 Key」里临时填。 */
