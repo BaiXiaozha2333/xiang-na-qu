@@ -31,12 +31,14 @@ const el = {
   instBearing: $("#instBearing"),
   arrowSvg: $("#arrowSvg"),
   arrowwrap: $("#arrowwrap"),
+  arrowProgress: $("#arrowProgress"),
   readout: $(".readout"),
   readoutLabel: $("#readoutLabel"),
   readoutNum: $("#readoutNum"),
   dirText: $("#dirText"),
 
   ranges: Array.from(document.querySelectorAll(".range")),
+  rangeTable: $("#rangeTable"),
   legend: Array.from(document.querySelectorAll(".legend li")),
   btnStart: $("#btnStart"),
   statusHome: $("#statusHome"),
@@ -50,6 +52,9 @@ const el = {
   navMode: $("#navMode"),
   navModeText: $("#navModeText"),
   navModeToggle: $("#navModeToggle"),
+  navModeLabel: $("#navModeLabel"),
+  navDistance: $("#navDistance"),
+  bearingOut: $("#bearingOut"),
 
   locating: $("#locating"),
   locTitle: $("#locTitle"),
@@ -101,6 +106,7 @@ const el = {
   btnSaveAmap: $("#btnSaveAmap"),
   rowInstall: $("#rowInstall"),
   btnInstall: $("#btnInstall"),
+  themeSwitch: $("#themeSwitch"),
 
   howto: $("#howto"),
   btnCloseHowto: $("#btnCloseHowto"),
@@ -158,6 +164,59 @@ let clearTimer = 0;
 let demoPaused = false;
 let toastTimer = 0;
 
+/* ============================================================
+   theme
+   ============================================================ */
+
+const THEME_KEY = "xnq.theme.v1";
+const mqDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+function themeIsDark() {
+  const t = document.documentElement.getAttribute("data-theme") || "auto";
+  return t === "dark" || (t === "auto" && !!mqDark && mqDark.matches);
+}
+
+function syncThemeColor() {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", themeIsDark() ? "#0b0d12" : "#f7f7f3");
+}
+
+function syncThemeButtons() {
+  if (!el.themeSwitch) return;
+  const t = document.documentElement.getAttribute("data-theme") || "auto";
+  el.themeSwitch.querySelectorAll("button").forEach((b) => {
+    b.setAttribute("aria-checked", String(b.dataset.theme === t));
+  });
+}
+
+function setTheme(t, { save = true } = {}) {
+  if (t !== "light" && t !== "dark" && t !== "auto") t = "auto";
+  document.documentElement.setAttribute("data-theme", t);
+  if (save) {
+    try { localStorage.setItem(THEME_KEY, t); } catch { /* noop */ }
+  }
+  syncThemeButtons();
+  syncThemeColor();
+}
+
+function initTheme() {
+  let t = null;
+  try { t = new URLSearchParams(location.search).get("theme"); } catch { /* noop */ }
+  if (t !== "light" && t !== "dark" && t !== "auto") t = null;
+  if (!t) {
+    try { t = localStorage.getItem(THEME_KEY); } catch { /* noop */ }
+  }
+  if (t !== "light" && t !== "dark" && t !== "auto") {
+    t = document.documentElement.getAttribute("data-theme") || "auto";
+  }
+  setTheme(t, { save: false });
+  mqDark?.addEventListener?.("change", () => {
+    if ((document.documentElement.getAttribute("data-theme") || "auto") === "auto") {
+      syncThemeColor();
+    }
+  });
+}
+
 const MOCK_PLACE = {
   name: "吴兴路",
   area: "上海市 · 徐汇区 · 天平路街道",
@@ -171,6 +230,7 @@ const MOCK_PLACE = {
 function init() {
   dial = new Arrow(el.arrowSvg);
   sound.setEnabled(settings.sound);
+  initTheme();
   if (CONFIG.ranges[settings.range]) selectRange(settings.range);
 
   bindUI();
@@ -223,6 +283,13 @@ function bindUI() {
       closeLayer(el.settings);
     });
   }
+
+  el.themeSwitch?.querySelectorAll("button").forEach((b) => {
+    b.addEventListener("click", () => {
+      setTheme(b.dataset.theme);
+      sound.tick();
+    });
+  });
 
   el.btnStart.addEventListener("click", () => begin());
   el.btnQuit.addEventListener("click", onQuitTap);
@@ -510,6 +577,9 @@ function startJourney() {
   dial.setProgress(0);
 
   renderDistance(dest.distance, { force: true });
+  setNavDistance(dest.distance);
+  el.bearingOut.textContent = U.degLabel(dest.bearing);
+  if (el.navModeLabel) el.navModeLabel.textContent = state.mode === "demo" ? "DEMO" : "GPS";
   if (el.readoutLabel) el.readoutLabel.textContent = "距离目的地还有";
   el.dirText.textContent = `${U.bearingLabel(dest.bearing)} · ${U.degLabel(dest.bearing)}`;
   el.instLabel.textContent = "LIVE / 实时";
@@ -598,6 +668,8 @@ function onPosition(pos) {
   dial.setProgress(progressFor(smooth, dest.distance));
 
   renderDistance(smooth);
+  setNavDistance(smooth);
+  el.bearingOut.textContent = U.degLabel(brg);
   el.dirText.textContent = `${U.bearingLabel(brg)} · ${U.degLabel(brg)}`;
   el.instBearing.textContent = U.degLabel(brg);
   el.readout.classList.toggle("is-alert", smooth < CONFIG.nearRadius);
@@ -787,6 +859,8 @@ function goHome() {
 
   el.instLabel.textContent = "SEALED / 未启封";
   el.instBearing.textContent = "—";
+  setNavDistance(null);
+  el.bearingOut.textContent = "000°";
   el.readout.classList.remove("is-alert");
   el.navMode.hidden = true;
   showHomeRange(state.range);
@@ -798,6 +872,8 @@ function goHome() {
 function selectRange(r) {
   state.range = r;
   el.ranges.forEach((b) => b.setAttribute("aria-checked", String(Number(b.dataset.range) === r)));
+  const idx = el.ranges.findIndex((b) => Number(b.dataset.range) === r);
+  if (el.rangeTable && idx >= 0) el.rangeTable.style.setProperty("--i", String(idx));
   settings.range = r;
   saveSettings(settings);
   if (state.act === "home") showHomeRange(r);
@@ -846,6 +922,21 @@ function ensureDigits() {
     el.readoutNum.innerHTML = '<span class="digits"></span><span class="unit">m</span>';
   }
   return el.readoutNum.querySelector(".digits");
+}
+
+function setNavDistance(m) {
+  if (!el.navDistance) return;
+  if (m == null || !Number.isFinite(m)) {
+    el.navDistance.textContent = "—";
+    return;
+  }
+  if (m >= 1000) {
+    const km = m / 1000;
+    const val = km < 10 ? km.toFixed(2) : km.toFixed(1);
+    el.navDistance.innerHTML = `<span class="nav__value">${val}</span><span class="nav__unit">km</span>`;
+  } else {
+    el.navDistance.innerHTML = `<span class="nav__value">${Math.max(0, Math.round(m))}</span><span class="nav__unit">m</span>`;
+  }
 }
 
 function renderDistance(m, { force = false } = {}) {
@@ -1026,7 +1117,7 @@ function burstConfetti() {
   const box = el.confetti;
   box.innerHTML = "";
   if (U.reducedMotion()) return;
-  const colors = ["var(--blue)", "var(--blue-24)", "var(--blue-soft)"];
+  const colors = ["var(--accent)", "var(--ink)", "var(--paper-2)"];
   for (let i = 0; i < 28; i++) {
     const piece = document.createElement("i");
     const w = 4 + Math.random() * 16;

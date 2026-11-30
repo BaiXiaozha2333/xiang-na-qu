@@ -5,14 +5,14 @@ import { formatMetersFull, formatDuration, degLabel } from "./util.js";
 
 const W = 1080;
 const H = 1350;
-const PAPER = "#ffffff";
-const INK = "#0a2fca";
-const RED = "#0a2fca";
-const GREY = "rgba(10,47,202,.5)";
-const LINE = "rgba(10,47,202,.14)";
-const CN = '"PingFang SC","HarmonyOS Sans SC","Source Han Sans SC","Microsoft YaHei",sans-serif';
-const DISPLAY = 'Outfit, Archivo, "PingFang SC", sans-serif';
-const UI = 'Outfit, "PingFang SC", "Microsoft YaHei", sans-serif';
+const PAPER = "#f7f7f3";
+const INK = "#111216";
+const RED = "#002fa7";
+const GREY = "rgba(17,18,22,.5)";
+const LINE = "rgba(17,18,22,.24)";
+const CN = '"Noto SC","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif';
+const DISPLAY = 'Inter, "PingFang SC", sans-serif';
+const UI = '"JB Mono", "PingFang SC", "Microsoft YaHei", sans-serif';
 
 function txt(ctx, str, x, y, o = {}) {
   const {
@@ -53,7 +53,7 @@ function fitName(ctx, name, maxWidth, maxSize = 88, minSize = 46) {
 
 function drawMark(ctx, x, y, s) {
   const r = s * 0.28;
-  ctx.fillStyle = INK;
+  ctx.fillStyle = RED;
   ctx.beginPath();
   if (ctx.roundRect) {
     ctx.roundRect(x, y, s, s, r);
@@ -82,7 +82,7 @@ function drawMark(ctx, x, y, s) {
 
 function drawGrid(ctx) {
   ctx.save();
-  ctx.strokeStyle = "rgba(10,47,202,.05)";
+  ctx.strokeStyle = "rgba(17,18,22,.06)";
   ctx.lineWidth = 1;
   for (let x = 0; x <= W; x += 90) {
     ctx.beginPath();
@@ -101,14 +101,14 @@ function drawGrid(ctx) {
 
 function drawBlobs(ctx) {
   const g1 = ctx.createRadialGradient(W * 0.92, 90, 0, W * 0.92, 90, 640);
-  g1.addColorStop(0, "rgba(219,229,255,.95)");
-  g1.addColorStop(1, "rgba(219,229,255,0)");
+  g1.addColorStop(0, "rgba(0,47,167,.06)");
+  g1.addColorStop(1, "rgba(0,47,167,0)");
   ctx.fillStyle = g1;
   ctx.fillRect(0, 0, W, H);
 
   const g2 = ctx.createRadialGradient(W * 0.08, H - 80, 0, W * 0.08, H - 80, 620);
-  g2.addColorStop(0, "rgba(232,237,255,.95)");
-  g2.addColorStop(1, "rgba(232,237,255,0)");
+  g2.addColorStop(0, "rgba(0,47,167,.04)");
+  g2.addColorStop(1, "rgba(0,47,167,0)");
   ctx.fillStyle = g2;
   ctx.fillRect(0, 0, W, H);
 }
@@ -123,14 +123,14 @@ function fmtDate(iso) {
 function drawTrace(ctx, note) {
   const box = { x: 64, y: 742, w: 952, h: 330 };
   ctx.save();
-  ctx.fillStyle = "rgba(244,246,255,.85)";
+  ctx.fillStyle = "rgba(236,236,229,.9)";
   ctx.fillRect(box.x, box.y, box.w, box.h);
   ctx.strokeStyle = LINE;
   ctx.lineWidth = 1.2;
   ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
 
   // 内部网格
-  ctx.strokeStyle = "rgba(10,47,202,.055)";
+  ctx.strokeStyle = "rgba(17,18,22,.06)";
   ctx.lineWidth = 1;
   for (let x = box.x + 40; x < box.x + box.w; x += 48) {
     ctx.beginPath();
@@ -160,7 +160,7 @@ function drawTrace(ctx, note) {
     // 直线（终点方向）作为对照
     ctx.save();
     ctx.setLineDash([7, 9]);
-    ctx.strokeStyle = "rgba(10,47,202,.2)";
+    ctx.strokeStyle = "rgba(17,18,22,.22)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(fit.start[0], fit.start[1]);
@@ -168,7 +168,7 @@ function drawTrace(ctx, note) {
     ctx.stroke();
     ctx.restore();
 
-    ctx.strokeStyle = INK;
+    ctx.strokeStyle = RED;
     ctx.lineWidth = 4;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
@@ -186,7 +186,7 @@ function drawTrace(ctx, note) {
 
     ctx.beginPath();
     ctx.arc(fit.end[0], fit.end[1], 16, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(10,47,202,.28)";
+    ctx.strokeStyle = "rgba(0,47,167,.3)";
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -197,7 +197,7 @@ function drawTrace(ctx, note) {
     ctx.restore();
   } else {
     ctx.save();
-    ctx.strokeStyle = "rgba(10,47,202,.25)";
+    ctx.strokeStyle = "rgba(17,18,22,.3)";
     ctx.setLineDash([8, 10]);
     ctx.beginPath();
     ctx.moveTo(box.x + 80, box.y + box.h / 2);
@@ -215,8 +215,8 @@ export async function renderCard(note) {
   try { await document.fonts.ready; } catch { /* noop */ }
   try {
     await Promise.all([
-      document.fonts.load('400 42px Outfit'),
-      document.fonts.load('600 24px Outfit'),
+      document.fonts.load('200 42px Inter'),
+      document.fonts.load('500 24px "JB Mono"'),
     ]);
   } catch { /* noop */ }
 
@@ -277,7 +277,7 @@ export async function renderCard(note) {
     txt(ctx, label, x, statsY + 34, { size: 12, family: UI, color: GREY, spacing: 2.5 });
     txt(ctx, value, x, statsY + 86, { size: 42, family: DISPLAY, color: INK, spacing: 0.5 });
     if (i > 0) {
-      ctx.strokeStyle = "rgba(10,47,202,.1)";
+      ctx.strokeStyle = "rgba(17,18,22,.12)";
       ctx.beginPath();
       ctx.moveTo(x - 22.5, statsY + 12);
       ctx.lineTo(x - 22.5, statsY + 108);
@@ -310,7 +310,7 @@ export async function renderCard(note) {
     size: 12, family: UI, color: GREY, align: "right", spacing: 2,
   });
   txt(ctx, `坐标 ${Number(note.lat).toFixed(5)}, ${Number(note.lng).toFixed(5)}`, W - 64, 1280, {
-    size: 11, family: UI, color: "rgba(10,47,202,.32)", align: "right", spacing: 1,
+    size: 11, family: UI, color: "rgba(17,18,22,.32)", align: "right", spacing: 1,
   });
 
   return canvas;

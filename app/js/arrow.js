@@ -12,6 +12,7 @@ export class Arrow {
     this.rotor = svg ? svg.querySelector("#arrowRotor") : null;
     this.head = svg ? svg.querySelector("#arrowHead") : null;
     this.ring = svg ? svg.querySelector("#arrowRing") : null;
+    this.bar = document.querySelector("#arrowProgress");
 
     this.heading = 0;
     this.headingTarget = 0;
@@ -79,5 +80,6 @@ export class Arrow {
     this.rotor?.setAttribute("transform", `rotate(${(-this.heading).toFixed(2)} ${CX} ${CY})`);
     this.head?.setAttribute("transform", `rotate(${this.bearing.toFixed(2)} ${CX} ${CY})`);
     if (this.ring) this.ring.style.strokeDashoffset = String(1000 * (1 - this.progress));
+    if (this.bar) this.bar.style.transform = `scaleX(${this.progress.toFixed(3)})`;
   }
 }

@@ -2,7 +2,7 @@
    策略：同源 GET 网络优先（同时更新缓存），离线时回退缓存。
    这样开发时改了文件也能立刻看到，没网时仍能打开。 */
 
-const CACHE = "xnq-v0.4.0";
+const CACHE = "xnq-v0.5.0";
 
 const ASSETS = [
   "./index.html",
@@ -20,12 +20,10 @@ const ASSETS = [
   "./js/trace.js",
   "./js/share.js",
   "./js/coord.js",
-  "./assets/fonts/outfit-vf.woff2",
-  "./assets/fonts/anton-400.woff2",
-  "./assets/fonts/archivo-400.woff2",
-  "./assets/fonts/archivo-600.woff2",
+  "./assets/fonts/inter-vf.woff2",
+  "./assets/fonts/jetbrains-mono-vf.woff2",
+  "./assets/fonts/noto-sc-sub.woff2",
   "./assets/img/mark.svg",
-  "./assets/img/grain.svg",
   "./assets/img/icon-192.png",
   "./assets/img/icon-512.png"
 ];
