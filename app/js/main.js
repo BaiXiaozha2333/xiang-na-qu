@@ -317,16 +317,93 @@ function init() {
   }, 120);
 }
 
+function hapticTap() {
+  if (!settings.haptic) return;
+  U.vibrate(10);
+}
+
+function hapticHot() {
+  if (!settings.haptic) return;
+  U.vibrate(4);
+}
+
 function bindUI() {
+  let lastRangeDrag = 0;
+
+  function chooseRange(btn) {
+    if (!btn) return;
+    const raw = btn.dataset.range;
+    const r = raw === "free" || raw === "drift" ? raw : Number(raw);
+    if (r !== "free" && r !== "drift" && !CONFIG.ranges[r]) return;
+    selectRange(r, { focus: r === "free" });
+    sound.tick();
+    hapticTap();
+  }
+
   el.ranges.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const raw = btn.dataset.range;
-      const r = raw === "free" || raw === "drift" ? raw : Number(raw);
-      if (r !== "free" && r !== "drift" && !CONFIG.ranges[r]) return;
-      selectRange(r, { focus: r === "free" });
-      sound.tick();
+      if (performance.now() - lastRangeDrag < 320) return;
+      chooseRange(btn);
     });
   });
+
+  const seg = el.rangeTable;
+  if (seg && el.ranges.length) {
+    const count = el.ranges.length;
+    let drag = null;
+    let hot = -1;
+    const clearHot = () => {
+      if (hot < 0) return;
+      el.ranges.forEach((b) => b.classList.remove("is-hot"));
+      hot = -1;
+    };
+    const setHot = (i) => {
+      if (i === hot) return;
+      hot = i;
+      el.ranges.forEach((b, k) => b.classList.toggle("is-hot", k === i));
+      if (i >= 0) hapticHot();
+    };
+    const indexAt = (ev, rect) => {
+      const pad = 4;
+      const cell = (rect.width - pad * 2) / count;
+      const x = ev.clientX - rect.left - pad;
+      return Math.min(count - 1, Math.max(0, (x - cell / 2) / cell));
+    };
+    seg.addEventListener("pointerdown", (ev) => {
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      drag = { id: ev.pointerId, rect: seg.getBoundingClientRect(), moved: false, startX: ev.clientX, startY: ev.clientY };
+      clearHot();
+      const capture = ev.target instanceof Element ? ev.target : seg;
+      try { capture.setPointerCapture(ev.pointerId); } catch { /* noop */ }
+    });
+    seg.addEventListener("pointermove", (ev) => {
+      if (!drag || ev.pointerId !== drag.id) return;
+      const dx = ev.clientX - drag.startX;
+      const dy = ev.clientY - drag.startY;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+        drag.moved = true;
+        seg.classList.add("is-dragging");
+      }
+      ev.preventDefault();
+      const f = indexAt(ev, drag.rect);
+      seg.style.setProperty("--i", f.toFixed(3));
+      setHot(Math.round(f));
+    });
+    const endDrag = (ev) => {
+      if (!drag || ev.pointerId !== drag.id) return;
+      const moved = drag.moved;
+      const target = hot;
+      drag = null;
+      seg.classList.remove("is-dragging");
+      clearHot();
+      if (!moved) return;
+      lastRangeDrag = performance.now();
+      chooseRange(el.ranges[Math.max(0, Math.min(count - 1, target))]);
+    };
+    seg.addEventListener("pointerup", endDrag);
+    seg.addEventListener("pointercancel", endDrag);
+  }
 
   el.rangeCustomInput?.addEventListener("input", () => {
     if (state.range !== "free") return;
@@ -363,6 +440,7 @@ function bindUI() {
     b.addEventListener("click", () => {
       setTheme(b.dataset.theme);
       sound.tick();
+      hapticTap();
     });
   });
 
@@ -370,10 +448,14 @@ function bindUI() {
     b.addEventListener("click", () => {
       applyPalette(b.dataset.palette);
       sound.tick();
+      hapticTap();
     });
   });
 
-  el.btnStart.addEventListener("click", () => begin());
+  el.btnStart.addEventListener("click", () => {
+    hapticTap();
+    begin();
+  });
   el.btnQuit.addEventListener("click", onQuitTap);
   el.btnCloseReveal?.addEventListener("click", () => { closeReveal(); goHome(); });
 
