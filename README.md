@@ -5,6 +5,9 @@
 
 v0.4 · 手机优先。白底、皇家蓝、超大字标、超细大数字。首页一条中轴：斜体字标 → 所选路程 → 三个词的白胶囊 → 一颗圆按钮；导航页只剩一个大箭头、剩余距离、三联数据和底部超大淡色水印。动效只加在字重、箭头弹簧、数字滚动、胶囊选中和柔光斑上。桌面端暂时保持居中可用，等移动端定稿后再做专属版式。
 
+**稳定访问**：<https://baixiaozha2333.github.io/xiang-na-qu/>
+（GitHub Pages，HTTPS。以后每次改完我 push 一次，Actions 自动发布，手机刷新即可。）
+
 <table>
 <tr>
 <td><img src="shots/home-mobile.png" alt="主界面" width="260"></td>
