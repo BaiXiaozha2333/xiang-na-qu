@@ -212,13 +212,25 @@
       </div>
 
       <footer class="reveal-card__foot">
-        <p class="reveal-card__fine" id="revealFine"></p>
-        <div class="reveal-card__links">
-          <button class="linkbtn" id="btnRevealRecord" type="button">记录</button>
-          <button class="linkbtn" id="btnRevealArchive" type="button">档案</button>
-          <a class="linkbtn" id="revealMap" href="#" target="_blank" rel="noopener" hidden>地图 ↗</a>
-          <button class="linkbtn" id="btnShare" type="button">分享 ↗</button>
+        <div class="reveal-tools">
+          <button class="reveal-tool" id="btnRevealRecord" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v10H4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+            <span>记录</span>
+          </button>
+          <button class="reveal-tool" id="btnRevealArchive" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10a1 1 0 0 1 1 1v14l-6-3.2-6 3.2v-14a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            <span>档案</span>
+          </button>
+          <a class="reveal-tool" id="revealMap" href="#" target="_blank" rel="noopener" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+            <span>地图</span>
+          </a>
+          <button class="reveal-tool" id="btnShare" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>分享</span>
+          </button>
         </div>
+        <p class="reveal-card__fine" id="revealFine"></p>
       </footer>
     </div>
   </article>
@@ -320,7 +332,7 @@
         </div>
         <div class="row row--stack">
           <div class="row__main"><b>关于</b>
-            <span>向哪去 V0.9.9。一个只给方向与距离的散步工具。普通行程的位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务。开启同行时，昵称、邀请码、目的地和实时位置会经公共 MQTT 服务器同步给房间成员。行程照片与文字只保存在本机档案。</span>
+            <span>向哪去 V0.9.10。一个只给方向与距离的散步工具。普通行程的位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务。开启同行时，昵称、邀请码、目的地和实时位置会经公共 MQTT 服务器同步给房间成员。行程照片与文字只保存在本机档案。</span>
           </div>
         </div>
         <div class="row">

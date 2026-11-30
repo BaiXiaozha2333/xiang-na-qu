@@ -475,9 +475,12 @@ body[data-act="nav"] [data-show="home"]{display:none!important;}
 }
 .btn--ghost{color:var(--ink);background:var(--card);box-shadow:var(--shadow-soft);}
 .linkbtn{
-  font-family:var(--font-cn);font-size:12px;font-weight:600;letter-spacing:.02em;
-  color:var(--accent);padding:3px 0;
+  font-family:var(--font-cn);font-size:11px;font-weight:600;letter-spacing:.02em;
+  color:var(--ink-2);padding:7px 12px;border-radius:999px;background:var(--soft);
+  white-space:nowrap;transition:background .2s var(--ease),color .2s var(--ease),transform .2s var(--ease);
 }
+.linkbtn:active{transform:scale(.96);background:var(--soft-2);}
+.linkbtn:disabled{opacity:.45;}
 
 /* ---------- locating ---------- */
 .modal{
@@ -563,10 +566,19 @@ body[data-act="nav"] [data-show="home"]{display:none!important;}
 .reveal-block--map img{display:block;width:100%;height:auto;aspect-ratio:750/300;object-fit:cover;border-radius:16px 16px 0 0;}
 .reveal-block--map figcaption{padding:7px 12px;font-family:var(--font-cn);font-size:10px;color:var(--ink-2);}
 .reveal-card__actions{margin-top:14px;}
-.reveal-card__foot{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);}
+.reveal-card__foot{display:flex;flex-direction:column;gap:9px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);}
 .reveal-card__fine{font-family:var(--font-cn);font-size:9.5px;line-height:1.6;color:var(--ink-2);}
-.reveal-card__links{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
-.reveal-card__links .linkbtn{color:var(--ink-2);font-size:11px;font-weight:500;}
+.reveal-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.reveal-tool{
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  min-width:0;height:42px;border-radius:13px;background:var(--soft);color:var(--ink-2);
+  font-family:var(--font-cn);font-size:10.5px;font-weight:600;letter-spacing:.01em;
+  transition:background .2s var(--ease),color .2s var(--ease),transform .2s var(--ease);
+}
+.reveal-tool svg{width:15px;height:15px;flex:none;color:var(--accent);}
+.reveal-tool:active{transform:scale(.96);background:var(--soft-2);}
+.reveal-tool:disabled{opacity:.45;}
+.reveal-tool[hidden]{display:none;}
 .name-form{display:flex;gap:8px;margin-top:10px;}
 .name-form input{
   flex:1;min-width:0;height:40px;border-radius:12px;border:0;background:var(--soft);
