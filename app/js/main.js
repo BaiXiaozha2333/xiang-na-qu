@@ -20,6 +20,7 @@ import { Coop } from "./coop.js";
 
 const $ = (sel) => document.querySelector(sel);
 const coop = new Coop();
+const STANDALONE_URL = "https://baixiaozha2333.github.io/xiang-na-qu/";
 
 const el = {
   body: document.body,
@@ -1655,22 +1656,37 @@ function hideLocating() {
   el.locating.hidden = true;
 }
 
+function isToyPage() {
+  return location.pathname.startsWith("/toy/");
+}
+
 function isBiliToyApp() {
-  if (!location.pathname.startsWith("/toy/")) return false;
+  if (!isToyPage()) return false;
   if (typeof window.toy !== "undefined") return true;
   const ua = navigator.userAgent || "";
   return /biliapp|bilibili/i.test(ua);
 }
 
 function showToyLocateBlocked() {
-  el.locTitle.textContent = "B站 内无法定位";
-  el.locBig.textContent = "去浏览器里走这一程。";
-  el.locText.textContent = "B站 App 的 Toy 页面不开放网页定位，Toy 目前也没有开放位置 API。\n请点右上角「…」→ 在浏览器打开；或者复制链接，粘贴到浏览器里打开。\n在浏览器里允许定位后，从浏览器开始走这一程。";
-  el.permLine.textContent = "定位权限：B站 App 内不可用";
+  const inBiliApp = isBiliToyApp();
+  el.locTitle.textContent = inBiliApp ? "B站 内无法定位" : "Toy 容器内无法定位";
+  el.locBig.textContent = inBiliApp ? "去浏览器里走这一程。" : "打开独立网页版。";
+  el.locText.textContent = inBiliApp
+    ? "B站 App 的 Toy 页面不开放网页定位，Toy 目前也没有开放位置 API。\n请点右上角「…」→ 在浏览器打开；或者复制链接，粘贴到浏览器里打开。\n在浏览器里允许定位后，从浏览器开始走这一程。"
+    : "Toy 页面运行在 B站 的 iframe 里。浏览器即使给了站点定位权限，父页面没有给这个 iframe 放行 geolocation，网页仍然拿不到位置。\n这是 B站 容器侧的限制，Toy 页面本身改不了。\n打开独立网页版就能正常定位；也可以先试走一段演示。";
+  el.permLine.textContent = inBiliApp ? "定位权限：B站 App 内不可用" : "定位权限：iframe 未放行 geolocation";
   el.permLine.classList.add("is-warn");
   el.btnRetry.hidden = true;
-  if (el.btnOpenBrowser) el.btnOpenBrowser.hidden = false;
-  if (el.btnCopyLink) el.btnCopyLink.hidden = false;
+  if (el.btnOpenBrowser) {
+    el.btnOpenBrowser.hidden = false;
+    const label = el.btnOpenBrowser.querySelector(".btn__label");
+    if (label) label.textContent = inBiliApp ? "在浏览器打开" : "打开独立网页版";
+  }
+  if (el.btnCopyLink) {
+    el.btnCopyLink.hidden = false;
+    const label = el.btnCopyLink.querySelector(".btn__label");
+    if (label) label.textContent = inBiliApp ? "复制链接" : "复制独立版链接";
+  }
   el.btnDemo.hidden = false;
   el.locActions.hidden = false;
   el.locating.hidden = false;
@@ -1678,7 +1694,7 @@ function showToyLocateBlocked() {
 }
 
 async function openInBrowser() {
-  const url = location.href;
+  const url = isBiliToyApp() ? location.href : STANDALONE_URL;
   try {
     const win = window.open(url, "_blank", "noopener");
     if (!win) throw new Error("blocked");
@@ -1688,10 +1704,13 @@ async function openInBrowser() {
 }
 
 async function copyCurrentLink() {
-  const url = location.href;
+  const url = isBiliToyApp() ? location.href : STANDALONE_URL;
+  const message = isBiliToyApp()
+    ? "链接已复制，粘贴到浏览器打开"
+    : "独立网页版链接已复制，粘贴到浏览器打开";
   try {
     await navigator.clipboard.writeText(url);
-    toast("链接已复制，粘贴到浏览器打开");
+    toast(message);
     return;
   } catch { /* noop */ }
   try {
@@ -1705,14 +1724,14 @@ async function copyCurrentLink() {
     ta.select();
     document.execCommand("copy");
     ta.remove();
-    toast("链接已复制，粘贴到浏览器打开");
+    toast(message);
   } catch {
     toast("复制失败，请长按页面地址复制");
   }
 }
 
 async function showLocateError(err) {
-  if (isBiliToyApp()) {
+  if (isToyPage()) {
     showToyLocateBlocked();
     return;
   }
