@@ -100,8 +100,6 @@
       <div class="nav__hero">
         <div class="arrow-card arrowwrap" id="arrowwrap">
           <svg class="arrowsvg" id="arrowSvg" viewBox="0 0 240 240" aria-hidden="true">
-            <circle class="arrow-track" cx="120" cy="120" r="108"/>
-            <circle class="arrow-progress" id="arrowRing" cx="120" cy="120" r="108" pathLength="1000" transform="rotate(-90 120 120)"/>
             <g id="arrowRotor">
               <g id="arrowHead">
                 <path class="arrow-shape" d="M120 38 197 172 120 139 43 172Z"/>
@@ -115,11 +113,7 @@
         <p class="nav__sub">跟着箭头走，数字会一点一点变小</p>
       </div>
 
-      <div class="stats-card">
-        <div><span>已走</span><b id="tWalked">0m</b></div>
-        <div><span>用时</span><b id="tElapsed">00:00</b></div>
-        <div><span>精度</span><b id="tAccuracy">—</b></div>
-      </div>
+      <div class="nav-time"><span>用时</span><b id="tElapsed">00:00</b></div>
 
       <div class="nav__foot">
         <p class="hint" id="compassHint"></p>
@@ -191,8 +185,6 @@
       <dl class="stat-tiles">
         <div><dt>直线距离</dt><dd id="sDist">—</dd></div>
         <div><dt>用时</dt><dd id="sTime">—</dd></div>
-        <div><dt>方位</dt><dd id="sBearing">—</dd></div>
-        <div><dt>步数约</dt><dd id="sSteps">—</dd></div>
       </dl>
 
       <div class="reveal-block" id="revealTrace" hidden>
@@ -308,7 +300,7 @@
         </div>
         <div class="row row--stack">
           <div class="row__main"><b>关于</b>
-            <span>向哪去 V0.6.1。一个只给方向与距离的散步工具。位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务，用于确认这是哪里。</span>
+            <span>向哪去 V0.7.0。一个只给方向与距离的散步工具。位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务，用于确认这是哪里。</span>
           </div>
         </div>
         <div class="row">

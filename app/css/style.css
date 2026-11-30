@@ -266,6 +266,15 @@ html[data-theme="dark"] .segmented__thumb{background:#26314f;}
   color:var(--accent);padding-bottom:.22em;padding-left:.07em;
 }
 .nav__sub{font-family:var(--font-cn);font-size:11px;color:var(--ink-2);margin-top:3px;text-align:center;}
+.nav-time{
+  display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;
+  border-radius:999px;background:var(--card);box-shadow:var(--shadow-soft);
+}
+.nav-time span{font-family:var(--font-cn);font-size:11px;color:var(--ink-2);}
+.nav-time b{
+  font-family:var(--font);font-size:16px;font-weight:600;color:var(--ink);
+  font-variant-numeric:tabular-nums;letter-spacing:.01em;
+}
 .stats-card{
   width:100%;background:var(--card);border-radius:22px;box-shadow:var(--shadow-soft);
   display:grid;grid-template-columns:repeat(3,1fr);padding:12px 4px;

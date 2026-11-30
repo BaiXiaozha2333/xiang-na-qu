@@ -1,7 +1,7 @@
 /* ---------- 抵达卡片：Canvas 生成、分享 / 下载 ---------- */
 
 import { fitTrace } from "./trace.js";
-import { formatMetersFull, formatDuration, degLabel } from "./util.js";
+import { formatMetersFull, formatDuration } from "./util.js";
 
 const W = 1080;
 const H = 1350;
@@ -292,11 +292,9 @@ export async function renderCard(note) {
   const stats = [
     ["直线距离", formatMetersFull(note.distance || 0)],
     ["用时", formatDuration((note.duration || 0) * 1000)],
-    ["方位", degLabel(note.bearing || 0)],
-    ["步数约", String(note.steps || 0)],
   ];
   stats.forEach(([label, value], i) => {
-    const x = 64 + i * 238;
+    const x = 64 + i * 476;
     txt(ctx, label, x, statsY + 34, { size: 12, family: UI, color: GREY, spacing: 2.5 });
     txt(ctx, value, x, statsY + 86, { size: 42, family: DISPLAY, color: INK, spacing: 0.5 });
     if (i > 0) {

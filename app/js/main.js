@@ -43,9 +43,7 @@ const el = {
   btnStart: $("#btnStart"),
   statusHome: $("#statusHome"),
 
-  tWalked: $("#tWalked"),
   tElapsed: $("#tElapsed"),
-  tAccuracy: $("#tAccuracy"),
   compassHint: $("#compassHint"),
   btnQuit: $("#btnQuit"),
   btnDebugSkip: $("#btnDebugSkip"),
@@ -74,8 +72,6 @@ const el = {
   revealFine: $("#revealFine"),
   sDist: $("#sDist"),
   sTime: $("#sTime"),
-  sBearing: $("#sBearing"),
-  sSteps: $("#sSteps"),
   btnAgain: $("#btnAgain"),
   btnCloseReveal: $("#btnCloseReveal"),
   btnRevealArchive: $("#btnRevealArchive"),
@@ -724,7 +720,6 @@ function onPosition(pos) {
   el.instBearing.textContent = U.degLabel(brg);
   el.readout.classList.toggle("is-alert", smooth < CONFIG.nearRadius);
 
-  updateTelemetry();
 
   const radius = Math.max(18, Math.min(60, (pos.accuracy || 10) * 1.2 + 10));
   if (rawDist <= radius) {
@@ -938,16 +933,8 @@ function showHomeRange(r) {
   if (el.readout) el.readout.classList.remove("is-alert");
 }
 
-function updateTelemetry() {
-  el.tWalked.textContent = U.formatMetersFull(state.walked).replace(/\s+/g, "");
-  el.tAccuracy.textContent = state.accuracy ? `±${Math.round(state.accuracy)}m` : "—";
-  el.tAccuracy.classList.toggle("is-warn", (state.accuracy || 0) > 80);
-}
-
 function resetTelemetry() {
-  el.tWalked.textContent = "0m";
-  el.tElapsed.textContent = "00:00";
-  el.tAccuracy.textContent = "—";
+  if (el.tElapsed) el.tElapsed.textContent = "00:00";
 }
 
 function startElapsed() {
@@ -1126,7 +1113,7 @@ function showReveal(note) {
   const tag = note.debug ? "调试抵达" : state.mode === "demo" ? "演示抵达" : "";
   el.revealKicker.textContent = tag;
   el.revealKicker.hidden = !tag;
-  el.revealName.innerHTML = '<span class="card__loading">正在确认地名<em>···</em></span>';
+  el.revealName.innerHTML = '<span class="reveal-card__loading">正在确认地名<em>···</em></span>';
   el.revealAddr.textContent = "";
   el.revealMeta.textContent = "";
   el.revealMeta.hidden = true;
@@ -1136,10 +1123,8 @@ function showReveal(note) {
   el.revealMapBox.hidden = true;
   el.revealMapImg.removeAttribute("src");
   el.btnShare.disabled = true;
-  el.sDist.textContent = U.formatMetersFull(note.distance);
-  el.sTime.textContent = U.formatDuration(note.duration * 1000);
-  el.sBearing.textContent = U.degLabel(note.bearing);
-  el.sSteps.textContent = U.groupDigits(note.steps);
+  if (el.sDist) el.sDist.textContent = U.formatMetersFull(note.distance);
+  if (el.sTime) el.sTime.textContent = U.formatDuration(note.duration * 1000);
 
   const hasTrace = Array.isArray(note.track) && note.track.length >= 3;
   el.revealTrace.hidden = !hasTrace;
@@ -1271,7 +1256,7 @@ function renderArchive() {
     const extra = document.createElement("em");
     extra.className = "note__meta";
     const tag = n.debug ? "调试" : n.source === "demo" ? "演示" : "";
-    extra.textContent = `实际步行 ${U.formatMetersFull(n.walked || 0)} · 用时 ${U.formatDuration((n.duration || 0) * 1000)} · ${U.degLabel(n.bearing || 0)}${tag ? ` · ${tag}` : ""}`;
+    extra.textContent = `用时 ${U.formatDuration((n.duration || 0) * 1000)}${tag ? ` · ${tag}` : ""}`;
 
     li.append(no, body, trace, dist, extra);
     el.notesList.appendChild(li);
