@@ -61,7 +61,8 @@ export class Compass extends EventTarget {
         this._enabled = false;
         this._setSource("none");
       }
-      return this.ready;
+      if (this.ready) return true;
+      // 原生传感器没有给出读数时，继续尝试 WebView 的方向事件
     }
 
     if (!this.supported) {

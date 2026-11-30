@@ -231,6 +231,14 @@ function init() {
   buildRays();
   detectEnv();
   syncCompassUI();
+  if (!compass.ready) {
+    compass.enable().then((ok) => {
+      if (ok) {
+        syncCompassUI();
+        updateChip();
+      }
+    }).catch(() => {});
+  }
   updateArchiveBadge();
   syncSwitches();
   initDebugMode();
@@ -577,6 +585,14 @@ function startJourney() {
   dial.reset();
   dial.setBearing(dest.bearing, { kick: true });
   dial.setHeading(compass.effectiveHeading);
+  if (state.mode !== "demo" && !compass.ready) {
+    compass.enable().then((ok) => {
+      if (ok) {
+        syncCompassUI();
+        if (state.act === "nav") dial.setHeading(compass.effectiveHeading);
+      }
+    }).catch(() => {});
+  }
 
   renderDistance(dest.distance, { force: true });
   setNavDistance(dest.distance);
