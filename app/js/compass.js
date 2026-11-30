@@ -1,0 +1,110 @@
+/* ---------- 罗盘：绝对朝向 / 手动校准 ---------- */
+
+import { norm360, lerpAngle } from "./util.js";
+
+export class Compass extends EventTarget {
+  constructor() {
+    super();
+    this.heading = null;
+    this.source = "none"; // 'absolute' | 'none'
+    this.manual = 0;
+    this._enabled = false;
+    this._onOrient = this._onOrient.bind(this);
+  }
+
+  get supported() {
+    return typeof window !== "undefined" && "DeviceOrientationEvent" in window;
+  }
+
+  get ready() {
+    return this.source === "absolute" && this.heading !== null;
+  }
+
+  /** 必须在用户手势里调用（iOS 会弹权限） */
+  async enable() {
+    if (this._enabled) return this.ready;
+    this._enabled = true;
+
+    if (!this.supported) {
+      this._setSource("none");
+      return false;
+    }
+
+    const DOE = window.DeviceOrientationEvent;
+    if (typeof DOE.requestPermission === "function") {
+      try {
+        const res = await DOE.requestPermission();
+        if (res !== "granted") {
+          this._setSource("none");
+          return false;
+        }
+      } catch {
+        this._setSource("none");
+        return false;
+      }
+    }
+
+    window.addEventListener("deviceorientationabsolute", this._onOrient, true);
+    window.addEventListener("deviceorientation", this._onOrient, true);
+
+    // 等第一次读数（最多 2.6s）
+    await new Promise((resolve) => {
+      const started = performance.now();
+      const tick = () => {
+        if (this.heading !== null) return resolve();
+        if (performance.now() - started > 2600) return resolve();
+        setTimeout(tick, 100);
+      };
+      tick();
+    });
+
+    if (this.heading === null) this._setSource("none");
+    return this.ready;
+  }
+
+  disable() {
+    window.removeEventListener("deviceorientationabsolute", this._onOrient, true);
+    window.removeEventListener("deviceorientation", this._onOrient, true);
+    this._enabled = false;
+    this.heading = null;
+    this._setSource("none");
+  }
+
+  setManual(deg) {
+    this.manual = norm360(deg);
+  }
+
+  get effectiveHeading() {
+    if (this.ready) return this.heading;
+    return this.manual;
+  }
+
+  _setSource(src) {
+    if (this.source === src) return;
+    this.source = src;
+    this.dispatchEvent(new CustomEvent("change", { detail: { source: src } }));
+  }
+
+  _onOrient(e) {
+    let raw = null;
+    let absolute = false;
+
+    if (typeof e.webkitCompassHeading === "number" && !Number.isNaN(e.webkitCompassHeading)) {
+      raw = e.webkitCompassHeading;
+      absolute = true;
+    } else if (e.alpha !== null && e.alpha !== undefined) {
+      raw = 360 - e.alpha;
+      absolute = e.absolute === true || e.type === "deviceorientationabsolute";
+    }
+
+    if (raw === null) return;
+
+    if (absolute) {
+      this.heading = this.heading === null ? norm360(raw) : lerpAngle(this.heading, norm360(raw), 0.32);
+      this._setSource("absolute");
+    } else if (this.source === "none") {
+      // 只有相对朝向：不能当作真北，交给手动校准
+      this._setSource("none");
+    }
+  }
+}

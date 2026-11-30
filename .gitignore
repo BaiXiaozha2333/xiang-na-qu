@@ -1,0 +1,17 @@
+# 只发布 app/；这些是本机的开发物料
+dist/
+docs/
+poster/
+reference/
+tools/
+
+# 截图只保留 README 用到的四张
+shots/*
+!shots/home-mobile.png
+!shots/nav-mobile.png
+!shots/amap-mobile.png
+!shots/share-card.png
+
+node_modules/
+*.log
+.DS_Store
