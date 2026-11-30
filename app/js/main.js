@@ -560,6 +560,9 @@ function startJourney() {
   state.startedAt = Date.now();
   state.walked = 0;
   state.lastPos = null;
+  state.walkAnchor = state.origin
+    ? { lat: state.origin.lat, lng: state.origin.lng, ts: Date.now() }
+    : null;
   state.filteredPos = null;
   state.fixes = [];
   state.track = state.origin ? [[state.origin.lat, state.origin.lng]] : [];
@@ -635,6 +638,59 @@ function filteredFix(pos) {
   return { lat: lat / sw, lng: lng / sw, accuracy: acc || pos.accuracy, ts: now, source: pos.source };
 }
 
+function updateWalk(fix, rawPos, now) {
+  const demo = state.mode === "demo";
+  const acc = demo ? 6 : (rawPos.accuracy || 0);
+
+  // 精度太差时不累计；把锚点挪到当前点，等信号好了重新开始
+  if (!demo && (!acc || acc > 45)) {
+    state.walkAnchor = { lat: fix.lat, lng: fix.lng, ts: now };
+    return;
+  }
+  if (!state.walkAnchor) {
+    state.walkAnchor = { lat: fix.lat, lng: fix.lng, ts: now };
+    return;
+  }
+
+  const d = U.haversine(state.walkAnchor.lat, state.walkAnchor.lng, fix.lat, fix.lng);
+  const dt = Math.max(0, (now - state.walkAnchor.ts) / 1000);
+  const speed = dt > 0 ? d / dt : Infinity;
+  const reported = demo ? null : rawPos.speed;
+  const moving = reported != null && Number.isFinite(reported) && reported >= 0.8;
+  // 设备说“在走”时放低门槛；没有速度时保守，至少走出一整个精度圈才算
+  const threshold = demo
+    ? 6
+    : moving
+      ? Math.max(6, Math.min(12, acc * 0.4))
+      : Math.max(10, Math.min(34, acc));
+
+  // 站太久没有有效位移：把锚点放回当前点，避免把长时间漂移攒成一大步
+  if (dt > 90 && d < 80) {
+    state.walkAnchor = { lat: fix.lat, lng: fix.lng, ts: now };
+    return;
+  }
+
+  // 在精度圈里的小抖动，不算
+  if (d < threshold) return;
+
+  // 明显跳点（精度差或速度不合理）：不记路程，只重置锚点
+  if (!demo && (d > 180 || (dt > 0.8 && speed > 4.6 && d > 20))) {
+    state.walkAnchor = { lat: fix.lat, lng: fix.lng, ts: now };
+    return;
+  }
+
+  state.walked += d;
+  state.walkAnchor = { lat: fix.lat, lng: fix.lng, ts: now };
+
+  const last = state.track[state.track.length - 1];
+  if (!last || U.haversine(last[0], last[1], fix.lat, fix.lng) >= 6) {
+    state.track.push([fix.lat, fix.lng]);
+    if (state.track.length > 600) {
+      state.track = state.track.filter((_, i) => i % 2 === 0 || i === state.track.length - 1);
+    }
+  }
+}
+
 function onPosition(pos) {
   if (state.act !== "nav" || state.arrived || !state.destination) return;
 
@@ -642,24 +698,15 @@ function onPosition(pos) {
   const fix = filteredFix(pos);
   const rawDist = U.haversine(fix.lat, fix.lng, dest.lat, dest.lng);
   const brg = U.bearingBetween(fix.lat, fix.lng, dest.lat, dest.lng);
+  const now = pos.ts || Date.now();
 
-  if (state.lastPos) {
-    const seg = U.haversine(state.lastPos.lat, state.lastPos.lng, fix.lat, fix.lng);
-    if (seg < 250) state.walked += seg;
-  }
+  updateWalk(fix, pos, now);
+
   state.lastPos = fix;
   state.filteredPos = fix;
   state.dist = rawDist;
   state.brg = brg;
   state.accuracy = pos.accuracy;
-
-  const lastPt = state.track[state.track.length - 1];
-  if (!lastPt || U.haversine(lastPt[0], lastPt[1], fix.lat, fix.lng) >= 6) {
-    state.track.push([fix.lat, fix.lng]);
-    if (state.track.length > 600) {
-      state.track = state.track.filter((_, i) => i % 2 === 0 || i === state.track.length - 1);
-    }
-  }
 
   const smooth = state.smoothDist == null
     ? rawDist
@@ -841,6 +888,7 @@ function goHome() {
   state.origin = null;
   state.destination = null;
   state.lastPos = null;
+  state.walkAnchor = null;
   state.walked = 0;
   state.dist = null;
   state.brg = null;

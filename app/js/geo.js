@@ -35,6 +35,7 @@ export class GeoEngine extends EventTarget {
       lat: p.coords.latitude,
       lng: p.coords.longitude,
       accuracy: Number.isFinite(p.coords.accuracy) ? p.coords.accuracy : 0,
+      speed: Number.isFinite(p.coords.speed) && p.coords.speed >= 0 ? p.coords.speed : null,
       ts: p.timestamp || Date.now(),
       source,
     };
