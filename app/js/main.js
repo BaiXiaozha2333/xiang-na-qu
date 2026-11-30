@@ -327,6 +327,17 @@ function hapticHot() {
   U.vibrate(4);
 }
 
+const TAP_SELECTOR = "button, a[href], input, select, textarea, label, [role='button'], [role='radio'], [role='switch'], .brand, .arrow-card, .segmented";
+let lastClickFeedbackAt = 0;
+
+function clickFeedback() {
+  const now = performance.now();
+  if (now - lastClickFeedbackAt < 45) return;
+  lastClickFeedbackAt = now;
+  if (settings.sound) sound.tick();
+  hapticTap();
+}
+
 function bindUI() {
   let lastRangeDrag = 0;
 
@@ -336,8 +347,6 @@ function bindUI() {
     const r = raw === "free" || raw === "drift" ? raw : Number(raw);
     if (r !== "free" && r !== "drift" && !CONFIG.ranges[r]) return;
     selectRange(r, { focus: r === "free" });
-    sound.tick();
-    hapticTap();
   }
 
   el.ranges.forEach((btn) => {
@@ -406,6 +415,7 @@ function bindUI() {
       if (!moved) return;
       lastRangeDrag = performance.now();
       chooseRange(el.ranges[Math.max(0, Math.min(count - 1, target))]);
+      clickFeedback();
     };
     seg.addEventListener("pointerup", endDrag);
     seg.addEventListener("pointercancel", endDrag);
@@ -445,23 +455,16 @@ function bindUI() {
   el.themeSwitch?.querySelectorAll("button").forEach((b) => {
     b.addEventListener("click", () => {
       setTheme(b.dataset.theme);
-      sound.tick();
-      hapticTap();
     });
   });
 
   el.paletteSwitch?.querySelectorAll("button").forEach((b) => {
     b.addEventListener("click", () => {
       applyPalette(b.dataset.palette);
-      sound.tick();
-      hapticTap();
     });
   });
 
-  el.btnStart.addEventListener("click", () => {
-    hapticTap();
-    begin();
-  });
+  el.btnStart.addEventListener("click", () => begin());
   el.btnQuit.addEventListener("click", onQuitTap);
   el.btnCloseReveal?.addEventListener("click", () => { closeReveal(); goHome(); });
 
@@ -488,7 +491,6 @@ function bindUI() {
     saveSettings(settings);
     sound.setEnabled(settings.sound);
     syncSwitches();
-    if (settings.sound) sound.tick();
   });
   el.swHaptic.addEventListener("click", () => {
     settings.haptic = !settings.haptic;
@@ -515,6 +517,12 @@ function bindUI() {
   el.btnInstall.addEventListener("click", onInstallClick);
 
   el.btnShare.addEventListener("click", onShare);
+
+  document.addEventListener("click", (ev) => {
+    const target = ev.target instanceof Element ? ev.target.closest(TAP_SELECTOR) : null;
+    if (!target || target.disabled) return;
+    clickFeedback();
+  });
   el.btnCloseHowto.addEventListener("click", closeHowto);
   el.btnHowtoStart.addEventListener("click", onHowtoStart);
 
