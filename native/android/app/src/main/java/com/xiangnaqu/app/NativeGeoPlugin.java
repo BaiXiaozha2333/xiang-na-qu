@@ -180,7 +180,7 @@ public class NativeGeoPlugin extends Plugin {
         Location best = lastKnown();
         if (best != null) {
             emit(best);
-            call.resolve();
+            call.resolve(toData(best));
             return;
         }
 
@@ -223,7 +223,7 @@ public class NativeGeoPlugin extends Plugin {
                 } catch (Exception ignored) {
                 }
                 emit(location);
-                call.resolve();
+                call.resolve(toData(location));
             }
 
             @Override
@@ -267,7 +267,7 @@ public class NativeGeoPlugin extends Plugin {
         call.resolve();
     }
 
-    private void emit(Location loc) {
+    private JSObject toData(Location loc) {
         JSObject data = new JSObject();
         data.put("lat", loc.getLatitude());
         data.put("lng", loc.getLongitude());
@@ -276,7 +276,11 @@ public class NativeGeoPlugin extends Plugin {
         data.put("bearing", loc.hasBearing() ? loc.getBearing() : null);
         data.put("ts", loc.getTime());
         data.put("source", "gps");
-        notifyListeners("position", data);
+        return data;
+    }
+
+    private void emit(Location loc) {
+        notifyListeners("position", toData(loc));
     }
 
     @Override

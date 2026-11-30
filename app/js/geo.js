@@ -155,7 +155,21 @@ export class GeoEngine extends EventTarget {
         if (done) return;
         // 权限弹窗结束后才开始定位计时
         timer = setTimeout(() => fail("timeout", "定位超时"), timeout + 800);
-        this.native.once().catch((err) => {
+        this.native.once().then((data) => {
+          if (done) return;
+          if (data && Number.isFinite(data.lat) && Number.isFinite(data.lng)) {
+            done = true;
+            clearTimers();
+            cleanup();
+            resolve({
+              lat: data.lat,
+              lng: data.lng,
+              accuracy: data.accuracy || 0,
+              ts: data.ts || Date.now(),
+              source: "gps",
+            });
+          }
+        }).catch((err) => {
           const msg = err && err.message ? err.message : "定位失败";
           fail(msg.includes("权限") ? "denied" : "unavailable", msg);
         });
