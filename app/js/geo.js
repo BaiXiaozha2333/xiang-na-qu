@@ -97,29 +97,46 @@ export class GeoEngine extends EventTarget {
   requestNative(timeout = 13000) {
     return new Promise((resolve, reject) => {
       let done = false;
+      let timer = null;
       const cleanup = () => this.removeEventListener("position", onPos);
-      const timer = setTimeout(() => {
+      const fail = (code, message) => {
         if (done) return;
         done = true;
+        if (timer) clearTimeout(timer);
         cleanup();
-        reject(new GeoError("timeout", "定位超时"));
-      }, timeout + 800);
+        reject(new GeoError(code, message));
+      };
       const onPos = (e) => {
         if (done) return;
         done = true;
-        clearTimeout(timer);
+        if (timer) clearTimeout(timer);
         cleanup();
         resolve(e.detail);
       };
       this.addEventListener("position", onPos);
-      this.native.once().catch((err) => {
+
+      const begin = async () => {
+        try {
+          if (typeof this.native.requestPermissions === "function") {
+            const result = await this.native.requestPermissions();
+            const state = result && result.location;
+            if (state === "denied") {
+              fail("denied", "定位权限被拒绝");
+              return;
+            }
+          }
+        } catch {
+          // 权限接口失败时仍然尝试 once，由插件给出具体错误
+        }
         if (done) return;
-        done = true;
-        clearTimeout(timer);
-        cleanup();
-        const msg = err && err.message ? err.message : "定位失败";
-        reject(new GeoError(msg.includes("权限") ? "denied" : "unavailable", msg));
-      });
+        // 权限弹窗结束后才开始计时，避免把用户在系统弹窗上的时间算进定位超时
+        timer = setTimeout(() => fail("timeout", "定位超时"), timeout + 800);
+        this.native.once().catch((err) => {
+          const msg = err && err.message ? err.message : "定位失败";
+          fail(msg.includes("权限") ? "denied" : "unavailable", msg);
+        });
+      };
+      begin();
     });
   }
 
