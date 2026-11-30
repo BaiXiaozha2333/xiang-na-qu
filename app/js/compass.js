@@ -44,6 +44,7 @@ export class Compass extends EventTarget {
         this._nativeHandle = await this.native.addListener("heading", this._nativeHandler);
         await this.native.start();
       } catch {
+        this._enabled = false;
         this._setSource("none");
         return false;
       }
@@ -56,11 +57,15 @@ export class Compass extends EventTarget {
         };
         tick();
       });
-      if (this.heading === null) this._setSource("none");
+      if (this.heading === null) {
+        this._enabled = false;
+        this._setSource("none");
+      }
       return this.ready;
     }
 
     if (!this.supported) {
+      this._enabled = false;
       this._setSource("none");
       return false;
     }
@@ -70,10 +75,12 @@ export class Compass extends EventTarget {
       try {
         const res = await DOE.requestPermission();
         if (res !== "granted") {
+          this._enabled = false;
           this._setSource("none");
           return false;
         }
       } catch {
+        this._enabled = false;
         this._setSource("none");
         return false;
       }
@@ -93,7 +100,10 @@ export class Compass extends EventTarget {
       tick();
     });
 
-    if (this.heading === null) this._setSource("none");
+    if (this.heading === null) {
+      this._enabled = false;
+      this._setSource("none");
+    }
     return this.ready;
   }
 

@@ -25,6 +25,9 @@ public class NativeCompassPlugin extends Plugin implements SensorEventListener {
         manager = (SensorManager) getContext().getSystemService(Context.SENSOR_SERVICE);
         if (manager != null) {
             sensor = manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+            if (sensor == null) {
+                sensor = manager.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR);
+            }
         }
     }
 
@@ -38,7 +41,7 @@ public class NativeCompassPlugin extends Plugin implements SensorEventListener {
             call.reject("没有方向传感器");
             return;
         }
-        manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI);
+        manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
         started = true;
         call.resolve();
     }
@@ -54,7 +57,8 @@ public class NativeCompassPlugin extends Plugin implements SensorEventListener {
 
     @Override
     public void onSensorChanged(SensorEvent event) {
-        if (event.sensor.getType() != Sensor.TYPE_ROTATION_VECTOR) return;
+        int type = event.sensor.getType();
+        if (type != Sensor.TYPE_ROTATION_VECTOR && type != Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR) return;
         SensorManager.getRotationMatrixFromVector(rotation, event.values);
         SensorManager.getOrientation(rotation, orientation);
         double azimuth = Math.toDegrees(orientation[0]);
