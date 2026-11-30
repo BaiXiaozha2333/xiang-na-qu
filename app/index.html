@@ -48,9 +48,6 @@
   <header class="topbar">
     <div class="topbar__left">
       <div class="brand" data-show="home">
-        <span class="brand__logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M12 19V6M6.6 11.4 12 5.8l5.4 5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span>
         <span class="brand__name">向哪去</span>
       </div>
       <button class="pillbtn" id="btnQuit" data-show="nav" type="button">结束</button>
@@ -69,12 +66,6 @@
 
     <!-- ================= HOME ================= -->
     <section class="home" data-show="home">
-      <div class="home__intro">
-        <p class="home__eyebrow"><i></i>随机藏一个地方</p>
-        <h1 class="home__title">今天，<br><span class="title-breath">往哪儿走？</span></h1>
-        <p class="home__sub">不知道要去哪，才叫出发。</p>
-      </div>
-
       <div class="distance-card">
         <p class="card__label" id="readoutLabel">所选路程</p>
         <div class="readout">
@@ -98,13 +89,12 @@
           </label>
           <span class="range-custom__hint">100–20000</span>
         </div>
-      </div>
 
-      <div class="home__actions">
-        <button class="cta" id="btnStart" type="button">
-          <span class="btn__label">启程</span>
-        </button>
-        <p class="home__hint">随机 · 不显示地图 · 抵达才揭晓</p>
+        <div class="home__actions">
+          <button class="cta" id="btnStart" type="button">
+            <span class="btn__label">启程</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -324,7 +314,7 @@
         </div>
         <div class="row row--stack">
           <div class="row__main"><b>关于</b>
-            <span>向哪去 V0.9.7。一个只给方向与距离的散步工具。位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务，用于确认这是哪里。</span>
+            <span>向哪去 V0.9.8。一个只给方向与距离的散步工具。位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务，用于确认这是哪里。</span>
           </div>
         </div>
         <div class="row">
