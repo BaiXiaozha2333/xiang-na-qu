@@ -1,0 +1,29 @@
+{
+  "meta": {
+    "title": "向哪去",
+    "author": "向哪去",
+    "date": "2026.12.01",
+    "reading_time": "约 3 分钟",
+    "tags": ["散步", "随机", "设计", "Android"],
+    "subtitle": "把目的地藏起来，只留一个箭头和一段距离。",
+    "theme": "moss-cream",
+    "lang": null
+  },
+  "upgrades": [
+    { "type": "def-card", "lines": [14, 32] },
+    { "type": "pullquote", "line": 18, "accent": "路边" },
+    { "type": "highlight", "line": 34, "label": "核心" },
+    {
+      "type": "process",
+      "lines": [22, 23, 24],
+      "items": [
+        { "title": "藏起一个点", "desc": "出发时随机抽一个 500 米、1 公里或 3 公里外的坐标。" },
+        { "title": "只给方向", "desc": "只显示箭头和直线距离，不显示地图与路线。" },
+        { "title": "抵达揭晓", "desc": "走到附近，目的地名字才出现。" }
+      ]
+    },
+    { "type": "checklist", "lines": [50, 51, 52, 53] },
+    { "type": "pullquote", "line": 55, "accent": "先走" },
+    { "type": "pullquote", "line": 69, "accent": "先出门" }
+  ]
+}

@@ -104,6 +104,7 @@ const el = {
   rowInstall: $("#rowInstall"),
   btnInstall: $("#btnInstall"),
   themeSwitch: $("#themeSwitch"),
+  paletteSwitch: $("#paletteSwitch"),
 
   howto: $("#howto"),
   btnCloseHowto: $("#btnCloseHowto"),
@@ -157,13 +158,28 @@ let clearArmed = false;
 let clearTimer = 0;
 let demoPaused = false;
 let toastTimer = 0;
+let lastNavM = null;
 
 /* ============================================================
    theme
    ============================================================ */
 
 const THEME_KEY = "xnq.theme.v1";
+const PALETTE_KEY = "xnq.palette.v1";
+const PALETTES = ["salt", "sunset", "mint", "butter", "lilac"];
+const PALETTE_META = {
+  salt: ["#f5f7ff", "#0b1020"],
+  sunset: ["#fff5f0", "#1b1114"],
+  mint: ["#f2fbf8", "#071b19"],
+  butter: ["#fffaf0", "#1a1508"],
+  lilac: ["#f8f5ff", "#130f1f"],
+};
 const mqDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+function currentPalette() {
+  const p = document.documentElement.getAttribute("data-palette") || "salt";
+  return PALETTES.includes(p) ? p : "salt";
+}
 
 function themeIsDark() {
   const t = document.documentElement.getAttribute("data-theme") || "auto";
@@ -172,7 +188,10 @@ function themeIsDark() {
 
 function syncThemeColor() {
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", themeIsDark() ? "#0b1020" : "#f5f7ff");
+  if (meta) {
+    const pair = PALETTE_META[currentPalette()] || PALETTE_META.salt;
+    meta.setAttribute("content", themeIsDark() ? pair[1] : pair[0]);
+  }
 }
 
 function syncThemeButtons() {
@@ -211,6 +230,36 @@ function initTheme() {
   });
 }
 
+function syncPaletteButtons() {
+  if (!el.paletteSwitch) return;
+  const p = currentPalette();
+  el.paletteSwitch.querySelectorAll("button").forEach((b) => {
+    b.setAttribute("aria-checked", String(b.dataset.palette === p));
+  });
+}
+
+function applyPalette(p, { save = true } = {}) {
+  if (!PALETTES.includes(p)) p = "salt";
+  document.documentElement.setAttribute("data-palette", p);
+  if (save) {
+    try { localStorage.setItem(PALETTE_KEY, p); } catch { /* noop */ }
+  }
+  syncPaletteButtons();
+  syncThemeColor();
+}
+
+function initPalette() {
+  let p = null;
+  try { p = new URLSearchParams(location.search).get("palette"); } catch { /* noop */ }
+  if (!PALETTES.includes(p)) p = null;
+  if (!p) {
+    try { p = localStorage.getItem(PALETTE_KEY); } catch { /* noop */ }
+  }
+  if (!PALETTES.includes(p)) p = document.documentElement.getAttribute("data-palette");
+  if (!PALETTES.includes(p)) p = "salt";
+  applyPalette(p, { save: false });
+}
+
 const MOCK_PLACE = {
   name: "吴兴路",
   area: "上海市 · 徐汇区 · 天平路街道",
@@ -225,6 +274,7 @@ function init() {
   dial = new Arrow(el.arrowSvg);
   sound.setEnabled(settings.sound);
   initTheme();
+  initPalette();
   if (CONFIG.ranges[settings.range]) selectRange(settings.range);
 
   bindUI();
@@ -289,6 +339,13 @@ function bindUI() {
   el.themeSwitch?.querySelectorAll("button").forEach((b) => {
     b.addEventListener("click", () => {
       setTheme(b.dataset.theme);
+      sound.tick();
+    });
+  });
+
+  el.paletteSwitch?.querySelectorAll("button").forEach((b) => {
+    b.addEventListener("click", () => {
+      applyPalette(b.dataset.palette);
       sound.tick();
     });
   });
@@ -910,8 +967,10 @@ function setNavDistance(m) {
   if (!el.navDistance) return;
   if (m == null || !Number.isFinite(m)) {
     el.navDistance.textContent = "—";
+    lastNavM = null;
     return;
   }
+  const changed = lastNavM === null || Math.abs(lastNavM - m) >= 10;
   if (m >= 1000) {
     const km = m / 1000;
     const val = km < 10 ? km.toFixed(2) : km.toFixed(1);
@@ -919,6 +978,8 @@ function setNavDistance(m) {
   } else {
     el.navDistance.innerHTML = `<span class="nav__value">${Math.max(0, Math.round(m))}</span><span class="nav__unit">m</span>`;
   }
+  lastNavM = m;
+  if (changed && state.act === "nav") bumpNumber(el.navDistance);
 }
 
 function renderDistance(m, { force = false } = {}) {
@@ -963,6 +1024,14 @@ function renderDistance(m, { force = false } = {}) {
   }
 
   state.lastTxt = txt;
+  if (prev && txt !== prev && state.act === "home") bumpNumber(el.readoutNum);
+}
+
+function bumpNumber(node) {
+  if (!node || U.reducedMotion()) return;
+  node.classList.remove("is-pop");
+  void node.offsetWidth;
+  node.classList.add("is-pop");
 }
 
 function resetReadout() {
@@ -1240,6 +1309,7 @@ function onClearTap() {
 
 function openSettings() {
   syncSwitches();
+  syncPaletteButtons();
   syncCompassUI();
   detectEnv();
   if (el.amapKeyInput) el.amapKeyInput.value = getAmapKey();

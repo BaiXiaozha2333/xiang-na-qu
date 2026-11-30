@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="auto">
+<html lang="zh-CN" data-theme="auto" data-palette="salt">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -22,8 +22,12 @@
     var t = q || localStorage.getItem("xnq.theme.v1");
     if (t !== "light" && t !== "dark" && t !== "auto") t = "auto";
     document.documentElement.setAttribute("data-theme", t);
+    var p = new URLSearchParams(location.search).get("palette") || localStorage.getItem("xnq.palette.v1");
+    if (["salt", "sunset", "mint", "butter", "lilac"].indexOf(p) < 0) p = "salt";
+    document.documentElement.setAttribute("data-palette", p);
   } catch (e) {
     document.documentElement.setAttribute("data-theme", "auto");
+    document.documentElement.setAttribute("data-palette", "salt");
   }
 })();
 </script>
@@ -67,7 +71,7 @@
     <section class="home" data-show="home">
       <div class="home__intro">
         <p class="home__eyebrow"><i></i>随机藏一个地方</p>
-        <h1 class="home__title">今天，<br>往哪儿走？</h1>
+        <h1 class="home__title">今天，<br><span class="title-breath">往哪儿走？</span></h1>
         <p class="home__sub">不知道要去哪，才叫出发。</p>
       </div>
 
@@ -285,6 +289,17 @@
           <button type="button" role="radio" data-theme="dark" aria-checked="false">深色</button>
         </div>
 
+        <div class="row row--theme">
+          <div class="row__main"><b>配色</b><span>同一套界面，换一种心情</span></div>
+        </div>
+        <div class="palette-switch" id="paletteSwitch" role="radiogroup" aria-label="配色">
+          <button type="button" class="palette-btn" data-palette="salt" role="radio" aria-checked="true"><i></i><span>海盐</span></button>
+          <button type="button" class="palette-btn" data-palette="sunset" role="radio" aria-checked="false"><i></i><span>晚霞</span></button>
+          <button type="button" class="palette-btn" data-palette="mint" role="radio" aria-checked="false"><i></i><span>薄荷</span></button>
+          <button type="button" class="palette-btn" data-palette="butter" role="radio" aria-checked="false"><i></i><span>奶油</span></button>
+          <button type="button" class="palette-btn" data-palette="lilac" role="radio" aria-checked="false"><i></i><span>丁香</span></button>
+        </div>
+
         <div class="row row--stack">
           <div class="row__main"><b>高德 Key</b>
             <span>填「Web 服务」Key 后，地名与静态地图走高德；留空用 OpenStreetMap。</span>
@@ -300,7 +315,7 @@
         </div>
         <div class="row row--stack">
           <div class="row__main"><b>关于</b>
-            <span>向哪去 V0.8.1。一个只给方向与距离的散步工具。位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务，用于确认这是哪里。</span>
+            <span>向哪去 V0.9.0。一个只给方向与距离的散步工具。位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务，用于确认这是哪里。</span>
           </div>
         </div>
         <div class="row">
