@@ -279,7 +279,7 @@ function init() {
   initTheme();
   initPalette();
   state.customRange = settings.customRange || 2000;
-  if (settings.range === "free" || CONFIG.ranges[settings.range]) selectRange(settings.range);
+  if (settings.range === "free" || settings.range === "drift" || CONFIG.ranges[settings.range]) selectRange(settings.range);
 
   bindUI();
   buildRays();
@@ -321,8 +321,8 @@ function bindUI() {
   el.ranges.forEach((btn) => {
     btn.addEventListener("click", () => {
       const raw = btn.dataset.range;
-      const r = raw === "free" ? "free" : Number(raw);
-      if (r !== "free" && !CONFIG.ranges[r]) return;
+      const r = raw === "free" || raw === "drift" ? raw : Number(raw);
+      if (r !== "free" && r !== "drift" && !CONFIG.ranges[r]) return;
       selectRange(r, { focus: r === "free" });
       sound.tick();
     });
@@ -636,11 +636,23 @@ async function watchGeoPermission() {
   } catch { /* noop */ }
 }
 
+function driftDistance() {
+  const MIN = 1000;
+  const MAX = 200000;
+  return MIN * Math.pow(MAX / MIN, Math.random());
+}
+
 function drawDestination(origin) {
-  const cap = state.range === "free"
-    ? clampCustom(state.customRange)
-    : (CONFIG.ranges[state.range] ? state.range : 500);
-  const distance = cap * (0.82 + Math.random() * 0.18);
+  let cap = null;
+  let distance;
+  if (state.range === "drift") {
+    distance = driftDistance();
+  } else {
+    cap = state.range === "free"
+      ? clampCustom(state.customRange)
+      : (CONFIG.ranges[state.range] ? state.range : 500);
+    distance = cap * (0.82 + Math.random() * 0.18);
+  }
   const bearing = Math.random() * 360;
   const p = U.destinationPoint(origin.lat, origin.lng, bearing, distance);
   return { lat: p.lat, lng: p.lng, bearing, range: cap, distance };
@@ -951,7 +963,7 @@ function clampCustom(v, { round = false } = {}) {
 }
 
 function selectRange(r, { value, focus = false } = {}) {
-  if (r !== "free" && !CONFIG.ranges[r]) r = 500;
+  if (r !== "free" && r !== "drift" && !CONFIG.ranges[r]) r = 500;
   if (r === "free") {
     state.range = "free";
     if (value != null) state.customRange = clampCustom(value);
@@ -973,6 +985,14 @@ function selectRange(r, { value, focus = false } = {}) {
 }
 
 function showHomeRange(r) {
+  if (r === "drift") {
+    if (el.readoutLabel) el.readoutLabel.textContent = "距离上限";
+    state.lastTxt = "";
+    if (el.readoutNum) el.readoutNum.innerHTML = '<span class="readout__drift">无上限</span>';
+    if (el.dirText) el.dirText.textContent = "不设上限，跟着箭头走";
+    if (el.readout) el.readout.classList.remove("is-alert");
+    return;
+  }
   if (r === "free") {
     const cap = clampCustom(state.customRange);
     if (el.readoutLabel) el.readoutLabel.textContent = "距离上限";
@@ -1663,6 +1683,8 @@ function handleParams() {
   if (rangeParam === "free") {
     const cap = Number(p.get("cap"));
     selectRange("free", { value: Number.isFinite(cap) ? cap : undefined });
+  } else if (rangeParam === "drift") {
+    selectRange("drift");
   } else {
     const r = Number(rangeParam);
     if (CONFIG.ranges[r]) selectRange(r);

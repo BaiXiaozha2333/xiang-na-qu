@@ -45,7 +45,7 @@ export function clearNotes() {
 
 export function loadSettings() {
   const s = read(SETTINGS_KEY, {});
-  const ranges = [500, 1500, 5000, "free"];
+  const ranges = [500, 1500, 5000, "free", "drift"];
   const range = ranges.includes(s.range) ? s.range : 500;
   const rawCustom = Number(s.customRange);
   const customRange = Number.isFinite(rawCustom)
