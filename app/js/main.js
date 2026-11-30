@@ -618,7 +618,7 @@ function bindUI() {
 
 function resetStartButton() {
   el.btnStart.disabled = false;
-  el.btnStart.querySelector(".btn__label").textContent = "抽一个地方";
+  el.btnStart.querySelector(".btn__label").textContent = "启程";
 }
 
 async function begin(opts = {}) {
