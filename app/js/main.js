@@ -501,6 +501,15 @@ async function begin(opts = {}) {
 }
 
 async function geoPermissionState() {
+  const native = window.Capacitor?.Plugins?.NativeGeo;
+  if (native && typeof native.checkPermissions === "function") {
+    try {
+      const p = await native.checkPermissions();
+      return (p && p.location) || "prompt";
+    } catch {
+      return "unsupported";
+    }
+  }
   try {
     if (!navigator.permissions || !navigator.permissions.query) return "unsupported";
     const status = await navigator.permissions.query({ name: "geolocation" });
@@ -525,6 +534,7 @@ function updatePermLine(pstate, secure = window.isSecureContext) {
 }
 
 async function watchGeoPermission() {
+  if (window.Capacitor?.Plugins?.NativeGeo) return;
   try {
     if (!navigator.permissions || !navigator.permissions.query) return;
     const status = await navigator.permissions.query({ name: "geolocation" });

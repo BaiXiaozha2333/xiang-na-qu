@@ -98,18 +98,23 @@ export class GeoEngine extends EventTarget {
     return new Promise((resolve, reject) => {
       let done = false;
       let timer = null;
+      let permTimer = null;
       const cleanup = () => this.removeEventListener("position", onPos);
+      const clearTimers = () => {
+        if (timer) clearTimeout(timer);
+        if (permTimer) clearTimeout(permTimer);
+      };
       const fail = (code, message) => {
         if (done) return;
         done = true;
-        if (timer) clearTimeout(timer);
+        clearTimers();
         cleanup();
         reject(new GeoError(code, message));
       };
       const onPos = (e) => {
         if (done) return;
         done = true;
-        if (timer) clearTimeout(timer);
+        clearTimers();
         cleanup();
         resolve(e.detail);
       };
@@ -118,18 +123,37 @@ export class GeoEngine extends EventTarget {
       const begin = async () => {
         try {
           if (typeof this.native.requestPermissions === "function") {
-            const result = await this.native.requestPermissions();
+            const result = await Promise.race([
+              this.native.requestPermissions(),
+              new Promise((_, rejectPerm) => {
+                permTimer = setTimeout(() => rejectPerm(new Error("permission-timeout")), 8000);
+              }),
+            ]);
+            if (permTimer) {
+              clearTimeout(permTimer);
+              permTimer = null;
+            }
+            if (done) return;
             const state = result && result.location;
             if (state === "denied") {
               fail("denied", "定位权限被拒绝");
               return;
             }
           }
-        } catch {
-          // 权限接口失败时仍然尝试 once，由插件给出具体错误
+        } catch (e) {
+          if (permTimer) {
+            clearTimeout(permTimer);
+            permTimer = null;
+          }
+          if (done) return;
+          if (e && e.message === "permission-timeout") {
+            fail("denied", "权限请求没有响应，请到系统设置里允许定位后重试");
+            return;
+          }
+          // 其他权限接口错误：继续尝试 once，让插件给出具体错误
         }
         if (done) return;
-        // 权限弹窗结束后才开始计时，避免把用户在系统弹窗上的时间算进定位超时
+        // 权限弹窗结束后才开始定位计时
         timer = setTimeout(() => fail("timeout", "定位超时"), timeout + 800);
         this.native.once().catch((err) => {
           const msg = err && err.message ? err.message : "定位失败";
