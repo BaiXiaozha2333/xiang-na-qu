@@ -90,6 +90,17 @@ python -m http.server 8123 --directory app
 
 这是一个纯静态站点，`app/` 目录就是全部产物。**必须用 HTTPS**，否则定位不可用。
 
+### 当前稳定发布：GitHub Pages
+
+- 地址：<https://baixiaozha2333.github.io/xiang-na-qu/>
+- 仓库：<https://github.com/BaiXiaozha2333/xiang-na-qu>
+- 工作流：`.github/workflows/pages.yml`；push 到 `main` 后自动发布。
+- 本机更新：`tools\deploy.cmd`（自动 commit + 走本机 Clash 代理 push）。
+- 仓库是公开的，`app/js/config.js` 里的高德 Key 也会公开；如果介意，把 Key 改成只在「设置」里填。
+- 仓库只上传 `app/`、`README.md` 和四张截图；`tools/`、`dist/`、`docs/`、`poster/`、`reference/` 留在本机。
+
+### 其他方式
+
 - **Netlify Drop**：把 `app/` 文件夹拖到 <https://app.netlify.com/drop>，立刻得到 HTTPS 域名。
 - **Vercel**：新建项目，Framework 选 Other，Output Directory 填 `app`。
 - **GitHub Pages**：把 `app/` 作为 Pages 根目录（或 `docs/`），仓库 Settings → Pages 选分支目录。
