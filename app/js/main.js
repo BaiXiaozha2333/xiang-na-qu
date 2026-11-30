@@ -360,8 +360,14 @@ function bindUI() {
     const setHot = (i) => {
       if (i === hot) return;
       hot = i;
-      el.ranges.forEach((b, k) => b.classList.toggle("is-hot", k === i));
-      if (i >= 0) hapticHot();
+      if (i < 0) return;
+      const btn = el.ranges[i];
+      if (!btn) return;
+      const raw = btn.dataset.range;
+      const r = raw === "free" || raw === "drift" ? raw : Number(raw);
+      if (r !== "free" && r !== "drift" && !CONFIG.ranges[r]) return;
+      selectRange(r, { preview: true });
+      hapticHot();
     };
     const indexAt = (ev, rect) => {
       const pad = 4;
@@ -1044,7 +1050,7 @@ function clampCustom(v, { round = false } = {}) {
   return n;
 }
 
-function selectRange(r, { value, focus = false } = {}) {
+function selectRange(r, { value, focus = false, preview = false } = {}) {
   if (r !== "free" && r !== "drift" && !CONFIG.ranges[r]) r = 500;
   if (r === "free") {
     state.range = "free";
@@ -1054,14 +1060,14 @@ function selectRange(r, { value, focus = false } = {}) {
   }
   el.ranges.forEach((b) => b.setAttribute("aria-checked", String(String(b.dataset.range) === String(state.range))));
   const idx = el.ranges.findIndex((b) => String(b.dataset.range) === String(state.range));
-  if (el.rangeTable && idx >= 0) el.rangeTable.style.setProperty("--i", String(idx));
-  if (el.rangeCustom) el.rangeCustom.hidden = state.range !== "free";
+  if (!preview && el.rangeTable && idx >= 0) el.rangeTable.style.setProperty("--i", String(idx));
+  if (el.rangeCustom) el.rangeCustom.classList.toggle("is-open", state.range === "free");
   if (el.rangeCustomInput) el.rangeCustomInput.value = String(state.customRange);
   settings.range = state.range;
   settings.customRange = state.customRange;
-  saveSettings(settings);
+  if (!preview) saveSettings(settings);
   if (state.act === "home") showHomeRange(state.range);
-  if (focus && state.range === "free") {
+  if (!preview && focus && state.range === "free") {
     requestAnimationFrame(() => el.rangeCustomInput?.focus());
   }
 }
