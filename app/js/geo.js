@@ -15,6 +15,8 @@ export class GeoEngine extends EventTarget {
     super();
     this.mode = "gps";
     this.watchId = null;
+    this.pollTimer = null;
+    this.pollBusy = false;
     this.demoTimer = null;
     this.demoPos = null;
     this.demoTarget = null;
@@ -46,7 +48,7 @@ export class GeoEngine extends EventTarget {
   }
 
   /** 取一次当前位置（不要缓存，尽量要 GPS 级） */
-  async request(timeout = 13000) {
+  async request(timeout = 13000, maximumAge = 0) {
     if (!GeoEngine.supported) {
       throw new GeoError("unsupported", "这个环境没有定位能力");
     }
@@ -72,7 +74,7 @@ export class GeoEngine extends EventTarget {
           const code = err && err.code === 1 ? "denied" : err && err.code === 2 ? "unavailable" : "timeout";
           reject(new GeoError(code, err && err.message));
         },
-        { enableHighAccuracy: true, maximumAge: 0, timeout }
+        { enableHighAccuracy: true, maximumAge, timeout }
       );
     });
   }
@@ -133,6 +135,19 @@ export class GeoEngine extends EventTarget {
       },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
     );
+    // watchPosition 的频率由浏览器决定；加一个 1s 轮询，尽量贴近实时
+    this.pollTimer = setInterval(() => {
+      if (this.watchId === null || this.pollBusy) return;
+      this.pollBusy = true;
+      this.request(3000, 1000)
+        .then((p) => {
+          if (this.watchId !== null) this._emit(p);
+        })
+        .catch(() => {})
+        .finally(() => {
+          this.pollBusy = false;
+        });
+    }, 1000);
   }
 
   /** 演示漫步：从固定起点走向目标点 */
@@ -170,6 +185,11 @@ export class GeoEngine extends EventTarget {
       try { navigator.geolocation.clearWatch(this.watchId); } catch { /* noop */ }
       this.watchId = null;
     }
+    if (this.pollTimer !== null) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+    this.pollBusy = false;
     if (this.demoTimer !== null) {
       clearInterval(this.demoTimer);
       this.demoTimer = null;

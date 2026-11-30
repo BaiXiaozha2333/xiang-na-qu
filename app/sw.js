@@ -2,7 +2,7 @@
    策略：同源 GET 网络优先（同时更新缓存），离线时回退缓存。
    这样开发时改了文件也能立刻看到，没网时仍能打开。 */
 
-const CACHE = "xnq-v0.8.0";
+const CACHE = "xnq-v0.8.1";
 
 const ASSETS = [
   "./index.html",
