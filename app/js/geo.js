@@ -230,18 +230,34 @@ export class GeoEngine extends EventTarget {
     if (this.native) {
       this.nativePending = true;
       this.nativeHandler = (e) => this._emit(e.detail);
-      this.native.addListener("position", this.nativeHandler).then((handle) => {
-        if (!this.nativePending) {
-          handle.remove();
-          return;
+      try {
+        const handlePromise = this.native.addListener("position", this.nativeHandler);
+        if (handlePromise && typeof handlePromise.then === "function") {
+          handlePromise.then((handle) => {
+            if (!this.nativePending) {
+              try {
+                handle.remove();
+              } catch {
+                // noop
+              }
+              return;
+            }
+            this.nativeHandle = handle;
+          }).catch(() => {});
         }
-        this.nativeHandle = handle;
-      }).catch(() => {});
-      this.native.start().catch((err) => {
+        const startPromise = this.native.start();
+        if (startPromise && typeof startPromise.catch === "function") {
+          startPromise.catch((err) => {
+            this.dispatchEvent(new CustomEvent("error", {
+              detail: new GeoError("unavailable", err && err.message ? err.message : "定位启动失败"),
+            }));
+          });
+        }
+      } catch (err) {
         this.dispatchEvent(new CustomEvent("error", {
           detail: new GeoError("unavailable", err && err.message ? err.message : "定位启动失败"),
         }));
-      });
+      }
       return;
     }
     this.watchId = navigator.geolocation.watchPosition(
@@ -301,11 +317,22 @@ export class GeoEngine extends EventTarget {
     if (this.native) {
       this.nativePending = false;
       if (this.nativeHandle) {
-        this.nativeHandle.remove();
+        try {
+          this.nativeHandle.remove();
+        } catch {
+          // noop
+        }
         this.nativeHandle = null;
       }
       this.nativeHandler = null;
-      this.native.stop().catch(() => {});
+      try {
+        const stopPromise = this.native.stop();
+        if (stopPromise && typeof stopPromise.catch === "function") {
+          stopPromise.catch(() => {});
+        }
+      } catch {
+        // noop
+      }
     }
     if (this.watchId !== null) {
       try { navigator.geolocation.clearWatch(this.watchId); } catch { /* noop */ }

@@ -482,9 +482,9 @@ async function begin(opts = {}) {
   state.origin = origin;
   state.destination = drawDestination(origin);
   hideLocating();
-  startJourney();
   state.busy = false;
   resetStartButton();
+  startJourney();
 
   if (state.mode === "gps" && origin.accuracy > 80) {
     setTimeout(() => {
@@ -590,6 +590,7 @@ function startJourney() {
 
   resetTelemetry();
   el.navMode.hidden = state.mode !== "demo";
+  startElapsed();
 
   if (state.mode === "demo") {
     el.navMode.hidden = false;
@@ -598,12 +599,15 @@ function startJourney() {
     geo.startDemo(state.origin, dest);
   } else {
     el.navMode.hidden = true;
-    geo.watch();
-    // 先把起点这一帧喂进去，界面立刻有精度读数
-    onPosition({ ...state.origin, source: "gps" });
+    try {
+      geo.watch();
+      // 先把起点这一帧喂进去，界面立刻有精度读数
+      onPosition({ ...state.origin, source: "gps" });
+    } catch (err) {
+      console.error("geo watch failed", err);
+    }
   }
 
-  startElapsed();
   requestWakeLock();
   updateChip();
   syncCompassUI();
@@ -815,6 +819,11 @@ function goHome() {
   state.track = [];
   arrivalHits = 0;
   clearTimeout(arrivalTimer);
+
+  state.busy = false;
+  attempt++;
+  hideLocating();
+  resetStartButton();
 
   geo.stop();
   stopElapsed();
