@@ -85,6 +85,16 @@ public class NativeGeoPlugin extends Plugin {
         onceInternal(call);
     }
 
+    /** 单入口首点：权限、last-known、网络/GPS、超时都在这一个调用里完成 */
+    @PluginMethod
+    public void getOnce(PluginCall call) {
+        if (!granted()) {
+            requestPermissionForAlias("location", call, "onPermission");
+            return;
+        }
+        onceInternal(call);
+    }
+
     @PluginMethod
     public void start(PluginCall call) {
         if (!granted()) {

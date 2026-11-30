@@ -61,7 +61,7 @@ export class GeoEngine extends EventTarget {
       throw new GeoError("unsupported", "这个环境没有定位能力");
     }
     if (this.native) {
-      return this.requestNative(timeout);
+      return this.nativeGetOnce(timeout);
     }
     return new Promise((resolve, reject) => {
       let settled = false;
@@ -94,90 +94,39 @@ export class GeoEngine extends EventTarget {
    * 先拿一个点；如果精度不够，再多等一会儿挑更准的那个。
    * 通过 "fix" 事件把过程中的每一帧精度抛给界面。
    */
-  requestNative(timeout = 13000) {
-    return new Promise((resolve, reject) => {
-      let done = false;
-      let timer = null;
-      let permTimer = null;
-      const cleanup = () => this.removeEventListener("position", onPos);
-      const clearTimers = () => {
-        if (timer) clearTimeout(timer);
-        if (permTimer) clearTimeout(permTimer);
-      };
-      const fail = (code, message) => {
-        if (done) return;
-        done = true;
-        clearTimers();
-        cleanup();
-        reject(new GeoError(code, message));
-      };
-      const onPos = (e) => {
-        if (done) return;
-        done = true;
-        clearTimers();
-        cleanup();
-        resolve(e.detail);
-      };
-      this.addEventListener("position", onPos);
-
-      const begin = async () => {
-        try {
-          if (typeof this.native.requestPermissions === "function") {
-            const result = await Promise.race([
-              this.native.requestPermissions(),
-              new Promise((_, rejectPerm) => {
-                permTimer = setTimeout(() => rejectPerm(new Error("permission-timeout")), 8000);
-              }),
-            ]);
-            if (permTimer) {
-              clearTimeout(permTimer);
-              permTimer = null;
-            }
-            if (done) return;
-            const state = result && result.location;
-            if (state === "denied") {
-              fail("denied", "定位权限被拒绝");
-              return;
-            }
-          }
-        } catch (e) {
-          if (permTimer) {
-            clearTimeout(permTimer);
-            permTimer = null;
-          }
-          if (done) return;
-          if (e && e.message === "permission-timeout") {
-            fail("denied", "权限请求没有响应，请到系统设置里允许定位后重试");
-            return;
-          }
-          // 其他权限接口错误：继续尝试 once，让插件给出具体错误
-        }
-        if (done) return;
-        // 权限弹窗结束后才开始定位计时
-        timer = setTimeout(() => fail("timeout", "定位超时"), timeout + 800);
-        this.native.once().then((data) => {
-          if (done) return;
-          if (data && Number.isFinite(data.lat) && Number.isFinite(data.lng)) {
-            done = true;
-            clearTimers();
-            cleanup();
-            resolve({
-              lat: data.lat,
-              lng: data.lng,
-              accuracy: data.accuracy || 0,
-              ts: data.ts || Date.now(),
-              source: "gps",
-            });
-          }
-        }).catch((err) => {
-          const msg = err && err.message ? err.message : "定位失败";
-          fail(msg.includes("权限") ? "denied" : "unavailable", msg);
-        });
-      };
-      begin();
+  nativeGetOnce(timeout = 13000) {
+    let timer = null;
+    const backstop = new Promise((_, reject) => {
+      timer = setTimeout(
+        () => reject(new GeoError("timeout", "定位超时，请检查系统定位与权限")),
+        Math.max(20000, timeout + 5000),
+      );
     });
+    return Promise.race([this.native.getOnce(), backstop])
+      .then((data) => {
+        if (timer) clearTimeout(timer);
+        return this.nativeFix(data);
+      })
+      .catch((err) => {
+        if (timer) clearTimeout(timer);
+        if (err instanceof GeoError) throw err;
+        const msg = err && err.message ? err.message : "定位失败";
+        throw new GeoError(msg.includes("权限") ? "denied" : "unavailable", msg);
+      });
   }
 
+  nativeFix(data) {
+    if (!data || !Number.isFinite(data.lat) || !Number.isFinite(data.lng)) {
+      throw new GeoError("unavailable", "没有拿到有效位置");
+    }
+    return {
+      lat: data.lat,
+      lng: data.lng,
+      accuracy: data.accuracy || 0,
+      ts: data.ts || Date.now(),
+      source: "gps",
+    };
+  }
   async requestBest({ timeout = 15000, goodEnough = 35, extraWait = 4000 } = {}) {
     if (this.native) {
       const first = await this.request(timeout);
