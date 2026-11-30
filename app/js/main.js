@@ -39,6 +39,8 @@ const el = {
 
   ranges: Array.from(document.querySelectorAll(".range")),
   rangeTable: $("#rangeTable"),
+  rangeCustom: $("#rangeCustom"),
+  rangeCustomInput: $("#rangeCustomInput"),
   legend: Array.from(document.querySelectorAll(".legend li")),
   btnStart: $("#btnStart"),
   statusHome: $("#statusHome"),
@@ -116,6 +118,7 @@ const el = {
 const state = {
   act: "home",
   range: 500,
+  customRange: 2000,
   mode: "gps",
   busy: false,
   forceDemo: false,
@@ -275,7 +278,8 @@ function init() {
   sound.setEnabled(settings.sound);
   initTheme();
   initPalette();
-  if (CONFIG.ranges[settings.range]) selectRange(settings.range);
+  state.customRange = settings.customRange || 2000;
+  if (settings.range === "free" || CONFIG.ranges[settings.range]) selectRange(settings.range);
 
   bindUI();
   buildRays();
@@ -316,11 +320,30 @@ function init() {
 function bindUI() {
   el.ranges.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const r = Number(btn.dataset.range);
-      if (!CONFIG.ranges[r]) return;
-      selectRange(r);
+      const raw = btn.dataset.range;
+      const r = raw === "free" ? "free" : Number(raw);
+      if (r !== "free" && !CONFIG.ranges[r]) return;
+      selectRange(r, { focus: r === "free" });
       sound.tick();
     });
+  });
+
+  el.rangeCustomInput?.addEventListener("input", () => {
+    if (state.range !== "free") return;
+    const n = Number(el.rangeCustomInput.value);
+    if (!Number.isFinite(n) || n <= 0) return;
+    state.customRange = clampCustom(n);
+    if (state.act === "home") showHomeRange("free");
+  });
+  el.rangeCustomInput?.addEventListener("change", () => {
+    if (state.range !== "free") return;
+    const v = clampCustom(el.rangeCustomInput.value, { round: true });
+    state.customRange = v;
+    el.rangeCustomInput.value = String(v);
+    settings.customRange = v;
+    settings.range = "free";
+    saveSettings(settings);
+    if (state.act === "home") showHomeRange("free");
   });
 
   if (el.brand) {
@@ -614,11 +637,13 @@ async function watchGeoPermission() {
 }
 
 function drawDestination(origin) {
-  const range = CONFIG.ranges[state.range] ? state.range : 500;
-  const distance = range * (0.82 + Math.random() * 0.18);
+  const cap = state.range === "free"
+    ? clampCustom(state.customRange)
+    : (CONFIG.ranges[state.range] ? state.range : 500);
+  const distance = cap * (0.82 + Math.random() * 0.18);
   const bearing = Math.random() * 360;
   const p = U.destinationPoint(origin.lat, origin.lng, bearing, distance);
-  return { lat: p.lat, lng: p.lng, bearing, range, distance };
+  return { lat: p.lat, lng: p.lng, bearing, range: cap, distance };
 }
 
 function startJourney() {
@@ -917,17 +942,45 @@ function goHome() {
   syncCompassUI();
 }
 
-function selectRange(r) {
-  state.range = r;
-  el.ranges.forEach((b) => b.setAttribute("aria-checked", String(Number(b.dataset.range) === r)));
-  const idx = el.ranges.findIndex((b) => Number(b.dataset.range) === r);
+function clampCustom(v, { round = false } = {}) {
+  let n = Number(v);
+  if (!Number.isFinite(n)) n = 2000;
+  n = Math.min(20000, Math.max(100, n));
+  if (round) n = Math.round(n / 100) * 100;
+  return n;
+}
+
+function selectRange(r, { value, focus = false } = {}) {
+  if (r !== "free" && !CONFIG.ranges[r]) r = 500;
+  if (r === "free") {
+    state.range = "free";
+    if (value != null) state.customRange = clampCustom(value);
+  } else {
+    state.range = r;
+  }
+  el.ranges.forEach((b) => b.setAttribute("aria-checked", String(String(b.dataset.range) === String(state.range))));
+  const idx = el.ranges.findIndex((b) => String(b.dataset.range) === String(state.range));
   if (el.rangeTable && idx >= 0) el.rangeTable.style.setProperty("--i", String(idx));
-  settings.range = r;
+  if (el.rangeCustom) el.rangeCustom.hidden = state.range !== "free";
+  if (el.rangeCustomInput) el.rangeCustomInput.value = String(state.customRange);
+  settings.range = state.range;
+  settings.customRange = state.customRange;
   saveSettings(settings);
-  if (state.act === "home") showHomeRange(r);
+  if (state.act === "home") showHomeRange(state.range);
+  if (focus && state.range === "free") {
+    requestAnimationFrame(() => el.rangeCustomInput?.focus());
+  }
 }
 
 function showHomeRange(r) {
+  if (r === "free") {
+    const cap = clampCustom(state.customRange);
+    if (el.readoutLabel) el.readoutLabel.textContent = "距离上限";
+    renderDistance(cap, { force: true });
+    if (el.dirText) el.dirText.textContent = "自己定一个上限";
+    if (el.readout) el.readout.classList.remove("is-alert");
+    return;
+  }
   const def = CONFIG.ranges[r] || CONFIG.ranges[500];
   if (el.readoutLabel) el.readoutLabel.textContent = "所选路程";
   renderDistance(r, { force: true });
@@ -1606,8 +1659,14 @@ function handleParams() {
   if (p.get("demo") === "1") state.forceDemo = true;
   if (p.get("mockgeo") === "1") state.mockGeo = true;
 
-  const r = Number(p.get("range"));
-  if (CONFIG.ranges[r]) selectRange(r);
+  const rangeParam = p.get("range");
+  if (rangeParam === "free") {
+    const cap = Number(p.get("cap"));
+    selectRange("free", { value: Number.isFinite(cap) ? cap : undefined });
+  } else {
+    const r = Number(rangeParam);
+    if (CONFIG.ranges[r]) selectRange(r);
+  }
 
   const act = p.get("act");
   if (act === "archive") {

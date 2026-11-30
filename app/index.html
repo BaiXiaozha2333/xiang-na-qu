@@ -87,6 +87,15 @@
           <button class="range" type="button" role="radio" aria-checked="true" data-range="500">散步</button>
           <button class="range" type="button" role="radio" aria-checked="false" data-range="1500">漫游</button>
           <button class="range" type="button" role="radio" aria-checked="false" data-range="5000">远行</button>
+          <button class="range" type="button" role="radio" aria-checked="false" data-range="free">自由</button>
+        </div>
+        <div class="range-custom" id="rangeCustom" hidden>
+          <span class="range-custom__label">上限</span>
+          <label class="range-custom__field">
+            <input id="rangeCustomInput" type="number" inputmode="numeric" min="100" max="20000" step="100" value="2000" aria-label="自由距离上限">
+            <span>m</span>
+          </label>
+          <span class="range-custom__hint">100–20000</span>
         </div>
       </div>
 
@@ -315,7 +324,7 @@
         </div>
         <div class="row row--stack">
           <div class="row__main"><b>关于</b>
-            <span>向哪去 V0.9.0。一个只给方向与距离的散步工具。位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务，用于确认这是哪里。</span>
+            <span>向哪去 V0.9.1。一个只给方向与距离的散步工具。位置只在本机参与计算；抵达时会把坐标匿名发送给地名服务，用于确认这是哪里。</span>
           </div>
         </div>
         <div class="row">

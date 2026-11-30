@@ -45,10 +45,17 @@ export function clearNotes() {
 
 export function loadSettings() {
   const s = read(SETTINGS_KEY, {});
+  const ranges = [500, 1500, 5000, "free"];
+  const range = ranges.includes(s.range) ? s.range : 500;
+  const rawCustom = Number(s.customRange);
+  const customRange = Number.isFinite(rawCustom)
+    ? Math.min(20000, Math.max(100, Math.round(rawCustom)))
+    : 2000;
   return {
     sound: s.sound !== false,
     haptic: s.haptic !== false,
-    range: [500, 1500, 5000].includes(s.range) ? s.range : 500,
+    range,
+    customRange,
   };
 }
 export function saveSettings(s) {
