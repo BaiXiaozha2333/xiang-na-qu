@@ -27,3 +27,5 @@ APK：`android/app/build/outputs/apk/debug/app-debug.apk`
 ## 说明
 
 原生定位仍然是同一颗 GPS，1 秒更新能改善刷新率，但**不会消除静止漂移**；要数字稳定仍需要活动识别/计步/滤波。B 站 Toy 仍然是网页版，这个 APK 是独立的 Android 安装包。
+
+发布时运行 `build-apk.ps1`：它读取 `app/build.gradle` 的 `versionName`，构建后输出 `app/download/xiang-na-qu-<version>.apk`，并同步 `xiang-na-qu.apk` 作为固定最新入口。

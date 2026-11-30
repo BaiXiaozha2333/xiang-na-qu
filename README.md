@@ -47,7 +47,8 @@ v0.8.1 · 圆润、简单、好按；GPS 重写成一条链路：当前位置 + 
 
 原生 Android 壳，复用同一套网页 UI；定位改为 Android 自带 `LocationManager`（GPS + 网络，1 秒更新），罗盘改为原生 `SensorManager`。
 
-- 下载：[xiang-na-qu.apk](https://baixiaozha2333.github.io/xiang-na-qu/download/xiang-na-qu.apk)
+- 最新安装包：[xiang-na-qu-1.0.1.apk](https://baixiaozha2333.github.io/xiang-na-qu/download/xiang-na-qu-1.0.1.apk)
+- 固定入口（始终指向最新）：[xiang-na-qu.apk](https://baixiaozha2333.github.io/xiang-na-qu/download/xiang-na-qu.apk)
 - 安装：手机浏览器打开下载链接，允许“安装未知应用”，安装即可。
 - 源码：`native/`（Capacitor 6 + NativeGeo / NativeCompass 两个本地插件）。
 - 说明：B 站 Toy 仍然是网页版；APK 是独立 Android 包，不经过 Toy。原生定位仍是同一颗 GPS，1 秒更新改善刷新频率，但**不消除静止漂移**。
